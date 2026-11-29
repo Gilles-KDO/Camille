@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7b6cf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Camille au Japon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap&text=%E3%82%AB%E3%83%9F%E3%83%BC%E3%83%A6%E3%81%AE%E6%97%85%E9%B3%A5%E5%B1%85%E9%81%94%E7%A3%A8%E6%A1%9C%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E7%A5%9E%E7%A4%BE%E5%A4%9C%E9%87%91%E6%9C%B1%E6%9C%A8%E9%BB%92%E8%8A%B1%E7%B5%82%E9%96%8B%E9%96%80">
+<style>
+/* Plein écran paysage : canvas en fond, HUD en haut, cartes centrées par-dessus.
+   Univers unique (Japon au printemps), volontairement sans mode sombre. */
+:root{
+  --ink:#3a2340;
+  --card:#fff8f2;
+  --red:#d93a3a;
+  --pink:#f28bb4;
+  --pinkL:#ffd9e8;
+  --gold:#f2b632;
+  --muted:#7a6478;
+  --display:'Lilita One','Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif;
+  --body:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --jp:'Yuji Syuku','Hiragino Mincho ProN','Yu Mincho',serif;
+  color-scheme:light;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:#ffe3ee}
+body{font-family:var(--body);color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* HUD */
+.hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,248,242,.92);border:2px solid var(--ink);border-radius:999px;padding:3px 12px 3px 4px;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 3px 0 rgba(58,35,64,.35)}
+.pill canvas{width:30px;height:30px;flex:none}
+.count{font-family:var(--display);font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.count small{font-size:15px;color:var(--muted)}
+.left{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hearts{font-size:20px;letter-spacing:1px;line-height:1;padding:4px 10px}
+.stage{padding:3px 12px 3px 6px}
+.stage i{width:16px;height:16px;border-radius:4px;border:2px solid var(--ink);background:var(--gate,#e2452b)}
+.right{display:flex;gap:8px}
+.iconbtn{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);background:var(--card);display:grid;place-items:center;padding:0;cursor:pointer;color:var(--ink);box-shadow:0 3px 0 rgba(58,35,64,.35)}
+.iconbtn svg{width:20px;height:20px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 60px);transform:translateX(-50%);background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:6px 16px;font-family:var(--display);font-size:20px;color:var(--red);pointer-events:none;box-shadow:0 4px 0 var(--ink);white-space:nowrap;animation:toast 2.2s ease forwards}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-10px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
+
+/* Cartes */
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px));background:rgba(58,35,64,.28);box-sizing:border-box}
+.card{position:relative;background:var(--card);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:18px 22px 18px;width:100%;max-width:560px;max-height:100%;overflow:auto;box-sizing:border-box;text-align:center;display:grid;gap:10px;animation:pop .25s ease-out;
+  background-image:radial-gradient(circle at 0 100%,transparent 14px,rgba(242,139,180,.13) 15px,rgba(242,139,180,.13) 18px,transparent 19px,transparent 24px,rgba(242,139,180,.13) 25px,rgba(242,139,180,.13) 28px,transparent 29px);
+  background-size:40px 20px;background-position:0 100%;background-repeat:repeat-x;padding-bottom:26px}
+@keyframes pop{from{transform:scale(.92) translateY(10px)}to{transform:none}}
+.kanji{position:absolute;right:14px;top:10px;font-family:var(--jp);font-size:26px;line-height:1.05;color:var(--red);writing-mode:vertical-rl;opacity:.85;pointer-events:none}
+.hanko{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:7px;background:var(--red);color:#fff;font-family:var(--jp);font-size:20px;transform:rotate(-6deg)}
+h1,h2{font-family:var(--display);font-weight:400;margin:0;line-height:1.02;text-wrap:balance}
+h1{font-size:42px;color:var(--pink);text-shadow:0 3px 0 var(--ink);-webkit-text-stroke:1.2px var(--ink)}
+h2{font-size:32px;color:var(--red)}
+.jp{font-family:var(--jp);color:var(--red);font-size:20px;letter-spacing:.2em}
+.msg{font-size:16px;font-weight:800;margin:0;line-height:1.3}
+.sub{font-size:14px;color:var(--muted);font-weight:600;margin:0;line-height:1.3}
+.btn{font-family:var(--display);font-size:24px;letter-spacing:.02em;background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 22px;box-shadow:0 5px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+.btn.alt{background:var(--card);color:var(--ink);font-size:18px;padding:8px 16px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+.help{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0;padding:0;list-style:none;font-size:14px;font-weight:800}
+.help li{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:4px 10px}
+.help canvas{width:26px;height:26px}
+.stars{font-size:38px;letter-spacing:6px;line-height:1}
+.stars .off{filter:grayscale(1);opacity:.3}
+.gates{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.gate{font:inherit;cursor:pointer;display:grid;justify-items:center;gap:2px;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:6px 6px 4px;width:84px;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.gate canvas{width:56px;height:44px}
+.gate b{font-family:var(--display);font-weight:400;font-size:14px}
+.gate span{font-size:12px;letter-spacing:1px}
+.gate[disabled]{opacity:.45;cursor:default}
+.gate:not([disabled]):active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+#rotate{background:#ffe3ee;z-index:10}
+#rotate .phone{width:46px;height:76px;border:4px solid var(--ink);border-radius:10px;margin:0 auto;animation:rot 2s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (max-height:420px){h1{font-size:30px}h2{font-size:26px}.card{gap:6px;padding:10px 18px 20px}.btn{font-size:21px;padding:7px 18px}.stars{font-size:30px}.msg{font-size:14px}.help{gap:6px;font-size:12px}.help li{padding:2px 8px}.help canvas{width:20px;height:20px}.gate{width:70px;padding:4px 4px 2px}.gate canvas{width:44px;height:34px}.gate b{font-size:12px}.gate span{font-size:10px}#welcome .card{max-width:640px}.jp{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.card,.toast,#rotate .phone{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Jeu : Camille court au Japon"></canvas>
+
+<div class="hud" id="hud" hidden>
+  <div class="left">
+    <div class="pill"><canvas id="hudDaruma" width="60" height="60" aria-hidden="true"></canvas><span class="count"><span id="cnt">0</span><small> / <span id="tgt">0</span></small></span></div>
+    <div class="pill hearts" id="hearts" aria-label="Vies">❤️❤️❤️</div>
+    <div class="pill stage" id="stagePill"><i></i><span id="stageName">Étape 1</span></div>
+  </div>
+  <div class="right">
+    <button class="iconbtn" id="muteBtn" aria-label="Couper le son"></button>
+    <button class="iconbtn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button>
+  </div>
+</div>
+
+<!-- Accueil -->
+<div class="overlay" id="welcome">
+  <div class="card">
+    <div class="kanji" aria-hidden="true">桜の旅</div>
+    <div class="jp" aria-hidden="true">カミーユの旅</div>
+    <h1>Camille au Japon</h1>
+    <p class="msg">Cours sous les cerisiers, attrape les daruma rouges et franchis les 5 portes !</p>
+    <ul class="help">
+      <li>👆 Touche = saut</li>
+      <li>👆👆 En l'air = double saut</li>
+      <li><canvas class="ic-daruma" width="52" height="52" aria-hidden="true"></canvas> À attraper</li>
+      <li>🪨 À éviter</li>
+    </ul>
+    <div class="row"><button class="btn" id="playBtn">Jouer</button></div>
+    <div class="gates" id="gatesWelcome"></div>
+  </div>
+</div>
+
+<!-- Intro d'étape -->
+<div class="overlay" id="intro" hidden>
+  <div class="card">
+    <div class="kanji" aria-hidden="true" id="introKanji">鳥居</div>
+    <div><span class="hanko" id="introNum" aria-hidden="true">一</span></div>
+    <h2 id="introTitle">Étape 1</h2>
+    <p class="msg" id="introText"></p>
+    <p class="sub">Touche l'écran pour sauter, touche encore en l'air pour un double saut.</p>
+    <div class="row"><button class="btn" id="goBtn">C'est parti !</button></div>
+  </div>
+</div>
+
+<!-- Pause -->
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <div class="jp" aria-hidden="true">一休み</div>
+    <h2>Pause</h2>
+    <div class="row"><button class="btn" id="resumeBtn">Reprendre</button><button class="btn alt" id="quitBtn">Menu des portes</button></div>
+  </div>
+</div>
+
+<!-- Résultat -->
+<div class="overlay" id="result" hidden>
+  <div class="card">
+    <div class="kanji" aria-hidden="true" id="resKanji">開門</div>
+    <h2 id="resTitle">Porte franchie !</h2>
+    <div class="stars" id="resStars"></div>
+    <p class="msg" id="resText"></p>
+    <div class="row"><button class="btn" id="resMain">Étape suivante</button><button class="btn alt" id="resAlt">Rejouer</button><button class="btn alt" id="resMenu">Portes</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="rotate" hidden>
+  <div class="card" style="max-width:320px">
+    <div class="phone" aria-hidden="true"></div>
+    <h2>Tourne ton téléphone</h2>
+    <p class="msg">Le jeu se joue en mode paysage.</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ==========================================================
+   Camille au Japon : runner automatique, saut / double saut.
+   Monde en unités logiques : hauteur 360, sol à GROUND.
+   ========================================================== */
+const H = 360, GROUND = 300;
+const GRAV = 2000, JUMP_V = 640, JUMP2_V = 600;
+const PX_FRAC = 0.24;            // position horizontale de Camille à l'écran
+const $ = id => document.getElementById(id);
+const cv = $('game'), ctx = cv.getContext('2d');
+let DPR = 1, SC = 1, W = 640;
+
+/* ---------- Petites aides ---------- */
+function rng(seed){ let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function store(k, v){ try{ if (v === undefined) return JSON.parse(localStorage.getItem('camille-' + k)); localStorage.setItem('camille-' + k, JSON.stringify(v)); }catch(e){ return null; } }
+function mkCanvas(w, h){ const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
+
+/* ---------- Les 5 étapes ---------- */
+const KNUM = ['一','二','三','四','五'];
+const LEVELS = [
+  { name:'Le sentier des cerisiers', gateName:'la porte vermillon', gate:'#e2452b', gateDark:'#2b2025', kanji:'朱', time:50,
+    sky:['#8fd3ff','#d9f1ff','#ffe3ee'], sun:'#fff6c9', far:'#b7cde8', far2:'#cfdcee', mid:'#c99bb8', bloom:['#ffc2d9','#ffadc9','#ffd9e8'], trunk:'#7a4b3a', ground:['#d9b98c','#c9a676','#b8915f'], grass:'#8cc46b', night:false },
+  { name:'La forêt de bambous', gateName:'la porte en bois', gate:'#d9b47a', gateDark:'#8a6a3e', kanji:'木', time:55, chrys:true,
+    sky:['#a6e0ff','#e3f6ff','#f3ffe6'], sun:'#fff6c9', far:'#9fc7b8', far2:'#c3ddd0', mid:'#7fae7a', bloom:['#ffc8dc','#ffb3cc','#fff0f5'], trunk:'#7a5238', ground:['#d4bf93','#c2a979','#ab9163'], grass:'#6fb35a', bamboo:true, night:false },
+  { name:'Le lac du grand temple', gateName:'la porte noire', gate:'#2d2a30', gateDark:'#111', kanji:'黒', time:58,
+    sky:['#7fc4f2','#cfe9fb','#fff1d6'], sun:'#fff2b0', far:'#9db3d6', far2:'#bcd0e8', mid:'#a07c9a', bloom:['#ff9fc2','#ffbdd5','#ffe1ec'], trunk:'#5e3b30', ground:['#cfb08a','#bb986f','#a3815a'], grass:'#88bb63', lake:true, night:false },
+  { name:'Le soir doré', gateName:'la porte dorée', gate:'#f0b83a', gateDark:'#9a6a12', kanji:'金', time:62,
+    sky:['#ff9e7a','#ffc79a','#ffe9c2'], sun:'#ffe08a', far:'#c98a8f', far2:'#e3a9a0', mid:'#9e5f72', bloom:['#ff9fbe','#ffb7cd','#ffd5e1'], trunk:'#5b3328', ground:['#d6a77c','#c08f66','#a37552'], grass:'#9bab55', night:false },
+  { name:'La nuit des lanternes', gateName:'la porte rose sakura', gate:'#f6a3c2', gateDark:'#a34d74', kanji:'夜', time:66,
+    sky:['#1f1d4f','#4a3a7c','#9a6a9e'], sun:'#fff4d6', far:'#3a3567', far2:'#544a80', mid:'#3f2f5a', bloom:['#f7a8cc','#e88db8','#ffc9e0'], trunk:'#3a2533', ground:['#8f7a86','#7b6674','#655262'], grass:'#4f6b5a', night:true }
+];
+
+/* ---------- Dessins de base (prérendus) ---------- */
+function drawDarumaShape(c, r){
+  // centré sur (0,0), rayon ~r
+  c.save();
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, r*1.02, r*.8, r*.18, 0, 0, 7); c.fill();
+  const g = c.createRadialGradient(-r*.35, -r*.45, r*.1, 0, 0, r*1.2);
+  g.addColorStop(0, '#ff6a55'); g.addColorStop(.6, '#e02a24'); g.addColorStop(1, '#a8141a');
+  c.fillStyle = g; c.strokeStyle = '#5a1518'; c.lineWidth = r*.09;
+  c.beginPath(); c.ellipse(0, r*.08, r*.92, r, 0, 0, 7); c.fill(); c.stroke();
+  // visage
+  c.fillStyle = '#fff7ef'; c.beginPath(); c.ellipse(0, -r*.22, r*.55, r*.46, 0, 0, 7); c.fill();
+  // sourcils et moustache
+  c.strokeStyle = '#1a1a1a'; c.lineCap = 'round'; c.lineWidth = r*.1;
+  c.beginPath(); c.moveTo(-r*.42, -r*.5); c.quadraticCurveTo(-r*.25, -r*.66, -r*.08, -r*.48); c.moveTo(r*.42, -r*.5); c.quadraticCurveTo(r*.25, -r*.66, r*.08, -r*.48); c.stroke();
+  c.lineWidth = r*.07;
+  c.beginPath(); c.moveTo(-r*.08, -r*.02); c.quadraticCurveTo(-r*.3, r*.02, -r*.4, -r*.1); c.moveTo(r*.08, -r*.02); c.quadraticCurveTo(r*.3, r*.02, r*.4, -r*.1); c.stroke();
+  // yeux
+  c.fillStyle = '#fff'; c.strokeStyle = '#1a1a1a'; c.lineWidth = r*.05;
+  [-1, 1].forEach(s => { c.beginPath(); c.arc(s*r*.22, -r*.28, r*.13, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(s*r*.22, -r*.27, r*.065, 0, 7); c.fill(); c.fillStyle = '#fff'; });
+  // ventre doré
+  c.strokeStyle = '#f5c542'; c.lineWidth = r*.09;
+  c.beginPath(); c.arc(0, r*.5, r*.3, Math.PI*1.15, Math.PI*1.85); c.stroke();
+  c.beginPath(); c.moveTo(-r*.12, r*.42); c.lineTo(0, r*.62); c.lineTo(r*.12, r*.42); c.stroke();
+  // reflet
+  c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(-r*.55, -r*.35, r*.1, r*.25, -.4, 0, 7); c.fill();
+  c.restore();
+}
+function paintIcon(cnv){ const c = cnv.getContext('2d'); c.clearRect(0,0,cnv.width,cnv.height); c.save(); c.translate(cnv.width/2, cnv.height*.47); drawDarumaShape(c, cnv.width*.38); c.restore(); }
+
+function drawTorii(c, x, gy, col, dark, h, opts = {}){
+  // torii de type myōjin, centré sur x, base au sol gy
+  const w = h * 1.15, pw = h * .085, half = w * .36;
+  c.save();
+  const shade = 'rgba(0,0,0,.18)';
+  // piliers
+  [-1, 1].forEach(s => {
+    const px = x + s*half;
+    c.fillStyle = col;
+    c.beginPath(); c.moveTo(px - pw*.62, gy); c.lineTo(px - pw*.5, gy - h*.86); c.lineTo(px + pw*.5, gy - h*.86); c.lineTo(px + pw*.62, gy); c.closePath(); c.fill();
+    c.fillStyle = shade; c.fillRect(px + pw*.15, gy - h*.86, pw*.4, h*.86);
+    c.fillStyle = dark; c.fillRect(px - pw*.72, gy - h*.1, pw*1.44, h*.1); // nemaki
+  });
+  // nuki (poutre basse)
+  c.fillStyle = col; c.fillRect(x - w*.47, gy - h*.68, w*.94, h*.075);
+  c.fillStyle = shade; c.fillRect(x - w*.47, gy - h*.615, w*.94, h*.012);
+  // gakuzuka + plaque
+  c.fillStyle = col; c.fillRect(x - pw*.4, gy - h*.86, pw*.8, h*.2);
+  c.fillStyle = dark; c.fillRect(x - pw*.75, gy - h*.83, pw*1.5, h*.14);
+  c.fillStyle = opts.plaque || '#f5d36b'; c.fillRect(x - pw*.6, gy - h*.815, pw*1.2, h*.11);
+  // shimaki + kasagi (poutre haute incurvée)
+  const top = gy - h*.86, lift = h*.1;
+  c.fillStyle = col;
+  c.beginPath(); c.moveTo(x - w*.5, top - h*.02); c.quadraticCurveTo(x, top + h*.02, x + w*.5, top - h*.02); c.lineTo(x + w*.5, top - h*.08); c.quadraticCurveTo(x, top - h*.04, x - w*.5, top - h*.08); c.closePath(); c.fill();
+  c.fillStyle = dark;
+  c.beginPath(); c.moveTo(x - w*.58, top - h*.08 - lift*.6); c.quadraticCurveTo(x, top - h*.03, x + w*.58, top - h*.08 - lift*.6); c.lineTo(x + w*.56, top - h*.14 - lift*.6); c.quadraticCurveTo(x, top - h*.1, x - w*.56, top - h*.14 - lift*.6); c.closePath(); c.fill();
+  if (opts.chrys){ // chrysanthèmes dorés comme sur la photo
+    [-half, 0, half].forEach(dx => { const cx = x + dx, cy = top - h*.045; c.fillStyle = '#e8b923'; c.beginPath(); for (let k = 0; k < 16; k++){ const a = k/16*Math.PI*2, rr = k%2 ? h*.018 : h*.026; c.lineTo(cx + Math.cos(a)*rr, cy + Math.sin(a)*rr); } c.fill(); c.fillStyle = '#b88a10'; c.beginPath(); c.arc(cx, cy, h*.008, 0, 7); c.fill(); });
+  }
+  c.restore();
+}
+
+/* ---------- Camille (dessin vectoriel animé) ---------- */
+const KIMONO = '#f478b0', KIMONO_D = '#d9558f', SKIN = '#ffe2d2', HAIR = '#c9975f', HAIR_D = '#a3743f', BOOT = '#b77a42', BOOT_D = '#8a5528';
+const kimonoPattern = (() => {
+  const p = mkCanvas(40, 40), c = p.getContext('2d');
+  c.fillStyle = KIMONO; c.fillRect(0, 0, 40, 40);
+  const fl = (x, y, r, col) => { c.fillStyle = col; for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; c.beginPath(); c.arc(x + Math.cos(a)*r, y + Math.sin(a)*r, r*.75, 0, 7); c.fill(); } c.fillStyle = '#ffe680'; c.beginPath(); c.arc(x, y, r*.5, 0, 7); c.fill(); };
+  fl(8, 9, 2.6, '#fff'); fl(28, 6, 2.2, '#e8344e'); fl(20, 25, 2.8, '#7fd3e8'); fl(4, 32, 2.2, '#ffb3d1'); fl(34, 30, 2.4, '#fff');
+  c.fillStyle = '#c9a8f0'; c.beginPath(); c.arc(15, 16, 1.6, 0, 7); c.arc(33, 18, 1.4, 0, 7); c.fill();
+  return p;
+})();
+let kimonoFill = null;
+
+function drawCamille(c, x, y, t, st){
+  // (x,y) = pieds au sol, regard vers la droite. Hauteur ~ 82 unités.
+  const run = st.ground ? t * 15 : 0;
+  const bob = st.ground ? Math.abs(Math.sin(run)) * 2.2 : 0;
+  const air = !st.ground;
+  c.save(); c.translate(x, y - bob);
+  if (st.blink && Math.floor(t * 12) % 2) c.globalAlpha = .35;
+  // ombre
+  c.save(); c.translate(0, bob + (st.shadowDy || 0)); c.fillStyle = 'rgba(40,20,40,.18)'; c.beginPath(); c.ellipse(2, 0, 18 * (st.shadowK || 1), 4 * (st.shadowK || 1), 0, 0, 7); c.fill(); c.restore();
+
+  // tresse arrière (derrière le corps)
+  const sway = air ? -0.5 : Math.sin(run + 1) * .25 - .15;
+  drawBraid(c, -6, -62, sway - .35, true);
+
+  // jambes + bottes
+  const legA = air ? .55 : Math.sin(run) * .8, legB = air ? -.35 : -Math.sin(run) * .8;
+  [[legB, true], [legA, false]].forEach(([a, back]) => {
+    c.save(); c.translate(back ? -2 : 2, -22); c.rotate(a);
+    c.fillStyle = back ? '#efe4ea' : '#fff'; c.fillRect(-3.2, 0, 6.4, 14);
+    c.fillStyle = back ? BOOT_D : BOOT; c.beginPath(); c.roundRect(-4.5, 11, 12, 9, [3, 5, 4, 3]); c.fill();
+    c.fillStyle = back ? '#6e4220' : '#d9a46a'; c.fillRect(-4.5, 11, 9.5, 2);
+    c.restore();
+  });
+  // bras arrière + manche
+  const arm = air ? -1.1 : Math.sin(run + Math.PI) * .7;
+  drawSleeve(c, -3, -50, arm, true);
+
+  // corps (kimono)
+  if (!kimonoFill) kimonoFill = c.createPattern(kimonoPattern, 'repeat');
+  c.save();
+  c.beginPath(); c.moveTo(-9, -52); c.lineTo(9, -52); c.lineTo(12, -24); c.quadraticCurveTo(0, -19, -13, -24); c.closePath();
+  c.fillStyle = kimonoFill; c.fill(); c.lineWidth = 1.6; c.strokeStyle = KIMONO_D; c.stroke();
+  // pan du kimono qui flotte
+  c.beginPath(); c.moveTo(-13, -24); c.quadraticCurveTo(-17 - (air ? 4 : Math.sin(run) * 2), -26, -15, -34); c.lineTo(-10, -36); c.closePath(); c.fillStyle = KIMONO_D; c.fill();
+  // croisement du col
+  c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-5, -50); c.lineTo(5, -38); c.stroke();
+  // obi
+  c.fillStyle = '#fff1f6'; c.fillRect(-10.5, -41, 21, 8); c.fillStyle = '#ffc2da'; c.fillRect(-10.5, -38, 21, 2);
+  c.fillStyle = '#f7a3c4'; c.beginPath(); c.ellipse(-12, -37, 4, 5, .3, 0, 7); c.fill(); // nœud obi dans le dos
+  // petit sac
+  c.fillStyle = '#ff9fc5'; c.strokeStyle = KIMONO_D; c.lineWidth = 1; c.beginPath(); c.roundRect(4, -33, 7, 7, 3); c.fill(); c.stroke();
+  c.restore();
+
+  // col fourrure
+  c.fillStyle = '#ffffff';
+  for (let k = 0; k < 9; k++){ const a = Math.PI * (k / 8); c.beginPath(); c.arc(Math.cos(a) * -9.5, -51 - Math.sin(a) * 3.2, 4.2, 0, 7); c.fill(); }
+  c.fillStyle = '#eef1f6'; c.beginPath(); c.arc(-8, -49, 3, 0, 7); c.arc(8, -49, 3, 0, 7); c.fill();
+
+  // tête
+  c.save(); c.translate(1, -66); c.rotate(air ? -.06 : Math.sin(run * 2) * .025);
+  c.fillStyle = HAIR; c.beginPath(); c.arc(-1, 0, 15.5, 0, 7); c.fill();   // arrière cheveux
+  c.fillStyle = SKIN; c.beginPath(); c.ellipse(2, 2, 13, 13.5, 0, 0, 7); c.fill();
+  // frange avec raie au milieu, cheveux tirés
+  c.fillStyle = HAIR; c.beginPath(); c.moveTo(-14, 2); c.quadraticCurveTo(-14, -14, 2, -14.5); c.quadraticCurveTo(14, -14, 15, -2); c.quadraticCurveTo(10, -9, 3, -9); c.quadraticCurveTo(-4, -9, -8, -2); c.quadraticCurveTo(-10, 2, -14, 2); c.fill();
+  c.strokeStyle = HAIR_D; c.lineWidth = .9; c.beginPath(); c.moveTo(3, -14); c.quadraticCurveTo(4, -11, 3, -9); c.stroke();
+  // oreille
+  c.fillStyle = '#ffd3c0'; c.beginPath(); c.ellipse(-7, 2, 2.6, 3.4, 0, 0, 7); c.fill();
+  // yeux kawaii
+  [[5, 0], [11.5, 0]].forEach(([ex, ey], i) => {
+    c.fillStyle = '#3b2a1e'; c.beginPath(); c.ellipse(ex, ey + 1, 2.3, st.hurt ? .6 : 3, 0, 0, 7); c.fill();
+    if (!st.hurt){ c.fillStyle = '#6f8fd0'; c.beginPath(); c.ellipse(ex, ey + 2, 1.6, 1.5, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + .8, ey - .3, .9, 0, 7); c.fill(); }
+  });
+  // joues + bouche
+  c.fillStyle = 'rgba(255,130,150,.45)'; c.beginPath(); c.ellipse(3, 6, 2.6, 1.6, 0, 0, 7); c.ellipse(13, 6, 2.2, 1.5, 0, 0, 7); c.fill();
+  c.strokeStyle = '#b04a4a'; c.lineWidth = 1.1; c.lineCap = 'round'; c.beginPath();
+  if (st.happy || air) { c.fillStyle = '#c0485a'; c.ellipse(9, 7.5, 1.7, 1.4, 0, 0, 7); c.fill(); }
+  else if (st.hurt) { c.moveTo(7, 9); c.quadraticCurveTo(9, 7.5, 11, 9); c.stroke(); }
+  else { c.moveTo(7, 7.5); c.quadraticCurveTo(9, 9.2, 11, 7.5); c.stroke(); }
+  // fleur / nœud dans les cheveux
+  c.save(); c.translate(-9, -9); c.fillStyle = '#ffd1e3'; for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; c.beginPath(); c.ellipse(Math.cos(a)*3.3, Math.sin(a)*3.3, 2.8, 2, a, 0, 7); c.fill(); } c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 1.6, 0, 7); c.fill(); c.restore();
+  c.restore();
+
+  // tresse avant
+  drawBraid(c, 0, -60, sway, false);
+  // bras avant + manche
+  drawSleeve(c, 3, -49, air ? -1.6 : Math.sin(run) * .7, false);
+  c.restore();
+}
+function drawBraid(c, x, y, a, back){
+  c.save(); c.translate(x, y); c.rotate(a);
+  c.fillStyle = back ? HAIR_D : HAIR; c.strokeStyle = HAIR_D; c.lineWidth = .8;
+  for (let k = 0; k < 4; k++){ c.beginPath(); c.ellipse(0, 4 + k * 5, 3.4 - k * .25, 3.2, 0, 0, 7); c.fill(); if (!back) c.stroke(); }
+  c.fillStyle = back ? '#e88cb0' : '#ff9cc4';
+  c.beginPath(); c.moveTo(0, 23); c.lineTo(-5, 20); c.lineTo(-5, 26.5); c.closePath(); c.moveTo(0, 23); c.lineTo(5, 20); c.lineTo(5, 26.5); c.closePath(); c.fill();
+  c.fillStyle = back ? HAIR_D : HAIR; c.beginPath(); c.ellipse(0, 28, 2, 3, 0, 0, 7); c.fill();
+  c.restore();
+}
+function drawSleeve(c, x, y, a, back){
+  c.save(); c.translate(x, y); c.rotate(a);
+  // longue manche de furisode
+  c.fillStyle = back ? KIMONO_D : (kimonoFill || KIMONO);
+  c.beginPath(); c.moveTo(-3, 0); c.lineTo(5, 0); c.lineTo(7, 14); c.quadraticCurveTo(6, 22, -2, 21); c.lineTo(-6, 12); c.closePath(); c.fill();
+  c.strokeStyle = KIMONO_D; c.lineWidth = 1; c.stroke();
+  c.fillStyle = '#f4f4f4'; c.fillRect(1, 12, 5, 4);
+  c.fillStyle = SKIN; c.beginPath(); c.arc(4, 17.5, 2.6, 0, 7); c.fill();
+  c.restore();
+}
+
+/* ---------- Obstacles ---------- */
+const OBST = {
+  rock:    { w: 46, h: 30, hit:[6, 8, 6] },
+  puddle:  { w: 76, h: 6,  hit:[12, 0, 12] },
+  lantern: { w: 34, h: 72, hit:[6, 6, 6] },
+  fence:   { w: 92, h: 44, hit:[8, 8, 8] },
+  shrine:  { w: 40, h: 40, hit:[6, 8, 6] }
+};
+function drawObstacle(c, o, theme, t){
+  const x = o.x, g = GROUND;
+  c.save();
+  if (o.type === 'rock'){
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(x, g, 26, 5, 0, 0, 7); c.fill();
+    c.fillStyle = theme.night ? '#7b7590' : '#9a9aa3'; c.strokeStyle = '#4c4a58'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x - 23, g); c.quadraticCurveTo(x - 25, g - 18, x - 8, g - 29); c.quadraticCurveTo(x + 10, g - 33, x + 20, g - 18); c.quadraticCurveTo(x + 25, g - 6, x + 22, g); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#7fae5a'; c.beginPath(); c.ellipse(x - 4, g - 28, 10, 4, -.15, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(x - 10, g - 17, 4, 7, .5, 0, 7); c.fill();
+  } else if (o.type === 'puddle'){
+    c.fillStyle = theme.night ? '#3e4f84' : '#6fb6e8'; c.strokeStyle = theme.night ? '#2a3560' : '#3f86bd'; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(x, g + 3, 38, 7, 0, 0, 7); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5;
+    const k = (t * 1.5) % 1;
+    c.beginPath(); c.ellipse(x - 8, g + 3, 6 + k * 10, 1.5 + k * 2, 0, 0, 7); c.globalAlpha = 1 - k; c.stroke(); c.globalAlpha = 1;
+    // un pétale qui flotte
+    c.fillStyle = '#ffc2d9'; c.beginPath(); c.ellipse(x + 12, g + 2, 3, 1.6, .4, 0, 7); c.fill();
+  } else if (o.type === 'lantern'){ // tōrō en pierre
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(x, g, 22, 4, 0, 0, 7); c.fill();
+    const st = theme.night ? '#8c87a0' : '#a8a6ad', sd = '#585465';
+    c.fillStyle = st; c.strokeStyle = sd; c.lineWidth = 1.6;
+    c.beginPath(); c.roundRect(x - 15, g - 8, 30, 8, 2); c.fill(); c.stroke();
+    c.beginPath(); c.rect(x - 5, g - 36, 10, 28); c.fill(); c.stroke();
+    c.beginPath(); c.roundRect(x - 13, g - 42, 26, 7, 2); c.fill(); c.stroke();
+    c.beginPath(); c.rect(x - 10, g - 56, 20, 14); c.fill(); c.stroke();
+    const lit = theme.night || theme.name.includes('soir');
+    c.fillStyle = lit ? '#ffd36b' : '#4a4658'; c.fillRect(x - 5, g - 53, 10, 8);
+    if (lit){ const gl = c.createRadialGradient(x, g - 49, 2, x, g - 49, 30); gl.addColorStop(0, 'rgba(255,210,110,.55)'); gl.addColorStop(1, 'rgba(255,210,110,0)'); c.fillStyle = gl; c.fillRect(x - 30, g - 79, 60, 60); }
+    c.fillStyle = st; c.beginPath(); c.moveTo(x - 18, g - 56); c.quadraticCurveTo(x - 6, g - 62, x - 3, g - 68); c.lineTo(x + 3, g - 68); c.quadraticCurveTo(x + 6, g - 62, x + 18, g - 56); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.arc(x, g - 70, 3.5, 0, 7); c.fill(); c.stroke();
+  } else if (o.type === 'fence'){ // barrière de bambou
+    c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(x - 46, g - 2, 92, 4);
+    for (let i = 0; i < 7; i++){ const bx = x - 42 + i * 14, bh = 40 + (i % 2) * 4;
+      c.fillStyle = '#9fc25a'; c.strokeStyle = '#5d7f2a'; c.lineWidth = 1.4; c.beginPath(); c.roundRect(bx - 4.5, g - bh, 9, bh, 2); c.fill(); c.stroke();
+      c.strokeStyle = '#6e9036'; c.beginPath(); c.moveTo(bx - 4.5, g - bh * .45); c.lineTo(bx + 4.5, g - bh * .45); c.stroke(); }
+    c.fillStyle = '#7a5c3a'; c.fillRect(x - 47, g - 30, 94, 4); c.fillRect(x - 47, g - 14, 94, 4);
+    c.fillStyle = '#c94a3a'; c.fillRect(x - 3, g - 31, 6, 6);
+  } else if (o.type === 'shrine'){ // petit autel avec maneki-neko
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(x, g, 22, 4, 0, 0, 7); c.fill();
+    c.fillStyle = '#8a5a3c'; c.strokeStyle = '#4b2e22'; c.lineWidth = 1.5; c.beginPath(); c.rect(x - 16, g - 22, 32, 22); c.fill(); c.stroke();
+    c.fillStyle = '#d9473a'; c.beginPath(); c.moveTo(x - 21, g - 22); c.lineTo(x, g - 38); c.lineTo(x + 21, g - 22); c.closePath(); c.fill(); c.stroke();
+    // chat
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x, g - 9, 7, 0, 7); c.fill(); c.beginPath(); c.arc(x, g - 17, 5.5, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(x - 5, g - 20); c.lineTo(x - 4, g - 25); c.lineTo(x - 1, g - 21); c.moveTo(x + 5, g - 20); c.lineTo(x + 4, g - 25); c.lineTo(x + 1, g - 21); c.fill();
+    c.fillStyle = '#222'; c.fillRect(x - 3, g - 18, 1.4, 1.4); c.fillRect(x + 1.6, g - 18, 1.4, 1.4);
+    c.fillStyle = '#e33'; c.fillRect(x - 4, g - 13, 8, 1.6);
+    c.fillStyle = '#fff'; c.save(); c.translate(x + 6, g - 15); c.rotate(-.4 + Math.sin(t * 6) * .4); c.beginPath(); c.ellipse(0, -3, 2, 4, 0, 0, 7); c.fill(); c.restore();
+  }
+  c.restore();
+}
+
+/* ---------- Décors en couches (tuiles prérendues) ---------- */
+const TILE = 1600;
+let layers = null, groundTile = null;
+function buildLayers(theme, li){
+  const R = rng(1000 + li * 77);
+  const make = (h, fn) => { const cnv = mkCanvas(TILE * SC * DPR, h * SC * DPR); const c = cnv.getContext('2d'); c.scale(SC * DPR, SC * DPR); fn(c); return cnv; };
+  const wrap = (fn, x, ...a) => { fn(x, ...a); if (x < 200) fn(x + TILE, ...a); if (x > TILE - 200) fn(x - TILE, ...a); };
+  // 1. montagnes lointaines (avec le mont Fuji)
+  const far = make(H, c => {
+    c.fillStyle = theme.far2;
+    c.beginPath(); c.moveTo(0, 230);
+    for (let x = 0; x <= TILE; x += 40) c.lineTo(x, 214 - 18 * Math.sin(x / TILE * Math.PI * 6) - 10 * Math.sin(x / TILE * Math.PI * 14));
+    c.lineTo(TILE, H); c.lineTo(0, H); c.fill();
+    const fuji = (fx) => {
+      c.fillStyle = theme.far; c.beginPath(); c.moveTo(fx - 260, 240); c.quadraticCurveTo(fx - 90, 150, fx - 34, 104); c.lineTo(fx + 34, 104); c.quadraticCurveTo(fx + 90, 150, fx + 260, 240); c.fill();
+      c.fillStyle = theme.night ? '#cfd0ec' : '#ffffff'; c.beginPath(); c.moveTo(fx - 50, 120); c.lineTo(fx - 34, 104); c.lineTo(fx + 34, 104); c.lineTo(fx + 52, 121);
+      for (let k = 0; k < 6; k++) c.lineTo(fx + 52 - (k + .5) * 17.3, 121 + (k % 2 ? -6 : 9)); c.closePath(); c.fill();
+    };
+    fuji(420); c.save(); c.translate(TILE, 0); fuji(420 - TILE); c.restore();
+    c.fillStyle = theme.far; c.beginPath(); c.moveTo(0, 250);
+    for (let x = 0; x <= TILE; x += 50) c.lineTo(x, 236 - 12 * Math.sin(x / TILE * Math.PI * 8 + 1));
+    c.lineTo(TILE, H); c.lineTo(0, H); c.fill();
+  });
+  // 2. temples et pagodes (silhouettes)
+  const mid = make(H, c => {
+    const col = theme.mid;
+    const pagoda = (x, s) => {
+      c.fillStyle = col;
+      c.fillRect(x - 3 * s, 268 - 120 * s, 6 * s, 40 * s);
+      for (let k = 0; k < 5; k++){ const y = 268 - k * 22 * s, w = (40 - k * 5) * s;
+        c.fillRect(x - w * .55, y - 16 * s, w * 1.1, 16 * s);
+        c.beginPath(); c.moveTo(x - w - 6 * s, y - 14 * s); c.quadraticCurveTo(x - w * .4, y - 18 * s, x, y - 24 * s); c.quadraticCurveTo(x + w * .4, y - 18 * s, x + w + 6 * s, y - 14 * s); c.lineTo(x + w, y - 19 * s); c.quadraticCurveTo(x, y - 28 * s, x - w, y - 19 * s); c.closePath(); c.fill(); }
+      if (theme.night) { c.fillStyle = 'rgba(255,214,120,.8)'; for (let k = 0; k < 4; k++) c.fillRect(x - 3 * s, 262 - k * 22 * s - 8 * s, 6 * s, 5 * s); }
+    };
+    const temple = (x, s) => {
+      c.fillStyle = col;
+      c.fillRect(x - 50 * s, 268 - 30 * s, 100 * s, 32 * s);
+      c.beginPath(); c.moveTo(x - 80 * s, 268 - 26 * s); c.quadraticCurveTo(x - 40 * s, 268 - 34 * s, x - 30 * s, 268 - 62 * s); c.lineTo(x + 30 * s, 268 - 62 * s); c.quadraticCurveTo(x + 40 * s, 268 - 34 * s, x + 80 * s, 268 - 26 * s); c.closePath(); c.fill();
+      c.fillRect(x - 34 * s, 268 - 68 * s, 68 * s, 6 * s);
+      if (theme.night) { c.fillStyle = 'rgba(255,214,120,.75)'; for (let k = -2; k <= 2; k++) c.fillRect(x + k * 18 * s - 4 * s, 268 - 22 * s, 8 * s, 10 * s); }
+    };
+    const smallTorii = (x, s) => { c.fillStyle = col; c.fillRect(x - 22 * s, 268 - 48 * s, 5 * s, 50 * s); c.fillRect(x + 17 * s, 268 - 48 * s, 5 * s, 50 * s); c.fillRect(x - 28 * s, 268 - 54 * s, 56 * s, 6 * s); c.fillRect(x - 24 * s, 268 - 42 * s, 48 * s, 4 * s); };
+    // collines
+    c.fillStyle = col; c.globalAlpha = .55; c.beginPath(); c.moveTo(0, 280);
+    for (let x = 0; x <= TILE; x += 40) c.lineTo(x, 262 - 10 * Math.sin(x / TILE * Math.PI * 10));
+    c.lineTo(TILE, H); c.lineTo(0, H); c.fill(); c.globalAlpha = 1;
+    wrap(pagoda, 200 + R() * 80, .9 + R() * .2); wrap(temple, 640 + R() * 100, .9 + R() * .3); wrap(smallTorii, 930, 1);
+    wrap(pagoda, 1160 + R() * 80, .7 + R() * .2); wrap(temple, 1420, .7);
+    c.fillStyle = col; c.fillRect(0, 266, TILE, H);
+    if (theme.lake){ c.fillStyle = 'rgba(160,205,240,.75)'; c.fillRect(0, 272, TILE, 20); c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) c.fillRect(R() * TILE, 276 + R() * 14, 10 + R() * 20, 1.5); }
+  });
+  // 3. cerisiers, bambous, lanternes du premier plan arrière
+  const near = make(H, c => {
+    const tree = (x, s) => {
+      c.strokeStyle = theme.trunk; c.lineCap = 'round';
+      c.lineWidth = 9 * s; c.beginPath(); c.moveTo(x, 292); c.quadraticCurveTo(x - 6 * s, 250, x + 4 * s, 200 * (1 + (1 - s) * .3)); c.stroke();
+      c.lineWidth = 5 * s; c.beginPath(); c.moveTo(x, 245); c.quadraticCurveTo(x - 30 * s, 220, x - 44 * s, 200); c.moveTo(x + 2 * s, 232); c.quadraticCurveTo(x + 30 * s, 214, x + 46 * s, 196); c.stroke();
+      const top = 200 * (1 + (1 - s) * .3);
+      for (let k = 0; k < 26; k++){ const a = R() * Math.PI * 2, d = Math.sqrt(R());
+        c.fillStyle = theme.bloom[k % 3]; c.beginPath(); c.arc(x + Math.cos(a) * 62 * s * d, top - 6 * s + Math.sin(a) * 34 * s * d, (14 + R() * 10) * s, 0, 7); c.fill(); }
+      c.fillStyle = '#fff'; for (let k = 0; k < 18; k++){ c.globalAlpha = .7; c.beginPath(); c.arc(x + (R() - .5) * 110 * s, top + (R() - .5) * 56 * s, 1.6, 0, 7); c.fill(); } c.globalAlpha = 1;
+    };
+    const bamboo = (x) => { for (let i = 0; i < 5; i++){ const bx = x + i * 9 + R() * 4; c.fillStyle = i % 2 ? '#6fa04a' : '#83b85a'; c.fillRect(bx, 40, 5, 254); c.fillStyle = '#4f7d33'; for (let y = 60; y < 290; y += 34) c.fillRect(bx - .5, y, 6, 2); c.fillStyle = '#7fb85a'; c.beginPath(); c.ellipse(bx + 12, 70 + i * 30, 12, 3, -.4, 0, 7); c.fill(); } };
+    const chochin = (x) => { // lanterne en papier rouge suspendue
+      c.strokeStyle = '#3b2a2a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 60, 150); c.quadraticCurveTo(x, 170, x + 60, 150); c.stroke();
+      [-30, 0, 30].forEach((dx, i) => { const y = 160 + (i === 1 ? 6 : 2); c.fillStyle = theme.night ? '#ff7a4d' : '#e8433a'; c.beginPath(); c.ellipse(x + dx, y + 10, 8, 11, 0, 0, 7); c.fill(); c.fillStyle = '#2b2025'; c.fillRect(x + dx - 5, y - 2, 10, 2.5); c.fillRect(x + dx - 5, y + 19, 10, 2.5);
+        if (theme.night){ const gl = c.createRadialGradient(x + dx, y + 10, 2, x + dx, y + 10, 26); gl.addColorStop(0, 'rgba(255,190,110,.6)'); gl.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = gl; c.fillRect(x + dx - 26, y - 16, 52, 52); } });
+    };
+    const xs = []; let x = 60; while (x < TILE - 100){ xs.push(x); x += 220 + R() * 160; }
+    xs.forEach((tx, i) => {
+      if (theme.bamboo && i % 2 === 1) wrap(bamboo, tx);
+      else if (i % 3 === 2) wrap(chochin, tx);
+      else wrap(tree, tx, .75 + R() * .35);
+    });
+  });
+  layers = { far, mid, near };
+  // sol : chemin de terre + pavés
+  groundTile = make(H, c => {
+    const gg = c.createLinearGradient(0, GROUND, 0, H);
+    gg.addColorStop(0, theme.ground[0]); gg.addColorStop(.4, theme.ground[1]); gg.addColorStop(1, theme.ground[2]);
+    c.fillStyle = gg; c.fillRect(0, GROUND, TILE, H - GROUND);
+    c.fillStyle = theme.grass; c.fillRect(0, GROUND - 6, TILE, 8);
+    for (let x = 0; x < TILE; x += 6){ c.beginPath(); c.moveTo(x, GROUND - 4); c.lineTo(x + 3, GROUND - 9 - R() * 5); c.lineTo(x + 6, GROUND - 4); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 1.2;
+    for (let x = 10; x < TILE - 40; x += 58){ c.beginPath(); c.ellipse(x + R() * 10, 322 + R() * 6, 20, 6, 0, 0, 7); c.fill(); c.stroke(); }
+    c.fillStyle = 'rgba(0,0,0,.1)'; for (let i = 0; i < 120; i++) c.fillRect(R() * TILE, 306 + R() * 50, 2, 2);
+    c.fillStyle = theme.bloom[1]; for (let i = 0; i < 70; i++){ c.beginPath(); c.ellipse(R() * TILE, 304 + R() * 50, 2.6, 1.4, R() * 3, 0, 7); c.fill(); }
+  });
+}
+function blitLayer(img, par){
+  const off = ((cam * par) % TILE + TILE) % TILE;
+  const tw = Math.floor(TILE * SC * DPR);
+  let sx = -Math.round(off * SC * DPR);
+  while (sx < cv.width){ ctx.drawImage(img, Math.round(sx), 0); sx += tw; }
+}
+
+/* ---------- Sons (WebAudio, gamme japonaise « in ») ---------- */
+const Snd = (() => {
+  let ac = null, master = null, musicGain = null, sfxGain = null, timer = null, nextT = 0, step = 0, rv = null;
+  let muted = !!store('muted');
+  const SCALE = [0, 1, 5, 7, 8]; // in-sen : ré mi♭ sol la si♭
+  const BASE = 293.66;
+  const nf = (deg, oct = 0) => BASE * Math.pow(2, (SCALE[((deg % 5) + 5) % 5] + 12 * (oct + Math.floor(deg / 5))) / 12);
+  function init(){
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return; }
+    master = ac.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ac.destination);
+    musicGain = ac.createGain(); musicGain.gain.value = .5; sfxGain = ac.createGain(); sfxGain.gain.value = .7;
+    // petite réverb (écho doux)
+    const d = ac.createDelay(); d.delayTime.value = .28; const fb = ac.createGain(); fb.gain.value = .32; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+    d.connect(lp); lp.connect(fb); fb.connect(d); rv = ac.createGain(); rv.gain.value = .5; rv.connect(d); d.connect(master);
+    musicGain.connect(master); musicGain.connect(rv); sfxGain.connect(master); sfxGain.connect(rv);
+  }
+  function koto(f, t, v = .22, dur = 1.6, out = musicGain){
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), f1 = ac.createBiquadFilter();
+    o.type = 'triangle'; o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f * 2.003;
+    f1.type = 'lowpass'; f1.frequency.setValueAtTime(f * 6, t); f1.frequency.exponentialRampToValueAtTime(f * 1.5, t + .4);
+    const g2 = ac.createGain(); g2.gain.value = .12;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(f1); f1.connect(out);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.start(t); o2.start(t); o.stop(t + dur + .05); o2.stop(t + dur + .05);
+  }
+  function pad(f, t, dur, v = .05){
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + dur * .4); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + .05);
+  }
+  function flute(f, t, dur, v = .06){ // souffle façon shakuhachi
+    const o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f; lfo.frequency.value = 5; lg.gain.value = f * .012; lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .25); g.gain.setValueAtTime(v, t + dur - .3); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(musicGain); o.start(t); lfo.start(t); o.stop(t + dur + .05); lfo.stop(t + dur + .05);
+  }
+  // mélodie générative douce
+  let deg = 5, phrase = 0;
+  const BEAT = 60 / 76;
+  function schedule(){
+    if (!ac) return;
+    while (nextT < ac.currentTime + .4){
+      const t = nextT, b = step % 16;
+      if (b === 0){ pad(nf(0, -2), t, BEAT * 16, .06); pad(nf(3, -2), t, BEAT * 16, .035); phrase++; }
+      if (b === 0 || b === 8) koto(nf(0, -1), t, .16, 2.4);
+      if (b === 4 || b === 12) koto(nf(3, -1), t, .1, 1.8);
+      // mélodie
+      const play = [0, 2, 3, 6, 8, 10, 11, 14].includes(b) && Math.random() < .8;
+      if (play){ deg = clamp(deg + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)], 2, 11); koto(nf(deg), t, .17, 1.8);
+        if (Math.random() < .25) koto(nf(deg + 2), t + BEAT * .5, .09, 1.2); }
+      if (phrase % 2 === 0 && b === 6) flute(nf(deg + 5, -1), t, BEAT * 3.5);
+      nextT += BEAT * .5; step++;
+    }
+  }
+  return {
+    init,
+    get muted(){ return muted; },
+    toggle(){ muted = !muted; store('muted', muted); if (master) master.gain.setTargetAtTime(muted ? 0 : 1, ac.currentTime, .05); return muted; },
+    startMusic(){ init(); if (!ac || timer) return; nextT = ac.currentTime + .1; step = 0; timer = setInterval(schedule, 120); },
+    stopMusic(){ clearInterval(timer); timer = null; },
+    collect(n){ if (!ac) return; const t = ac.currentTime; const d = 5 + (n % 5); koto(nf(d, 1), t, .2, .6, sfxGain); koto(nf(d + 2, 1), t + .07, .14, .7, sfxGain);
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = nf(d + 5, 1) * 2; g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + .55); },
+    jump(second){ if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(second ? 520 : 360, t); o.frequency.exponentialRampToValueAtTime(second ? 1040 : 720, t + .14); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + .2); },
+    hit(){ if (!ac) return; const t = ac.currentTime; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(60, t + .25); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + .32);
+      const b = ac.createBuffer(1, ac.sampleRate * .2, ac.sampleRate), dd = b.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * (1 - i / dd.length); const s = ac.createBufferSource(); s.buffer = b; const gg = ac.createGain(); gg.gain.value = .15; s.connect(gg); gg.connect(sfxGain); s.start(t); },
+    splash(){ if (!ac) return; const t = ac.currentTime; const b = ac.createBuffer(1, ac.sampleRate * .35, ac.sampleRate), dd = b.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dd.length, 2); const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; const g = ac.createGain(); g.gain.value = .35; s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); },
+    gong(){ if (!ac) return; const t = ac.currentTime; [[98, .4], [196.5, .18], [263, .12], [392.7, .06]].forEach(([f, v]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 3.5); o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 3.6); }); },
+    fanfare(){ if (!ac) return; const t = ac.currentTime; [0, 2, 3, 4, 5, 7].forEach((d, i) => koto(nf(d, 0), t + i * .11, .22, 1.4, sfxGain)); koto(nf(10, 0), t + .75, .22, 2.2, sfxGain); koto(nf(5, 0), t + .75, .16, 2.2, sfxGain); },
+    open(){ if (!ac) return; const t = ac.currentTime; [5, 7, 9, 10].forEach((d, i) => koto(nf(d, 0), t + i * .08, .18, 1, sfxGain)); },
+    sad(){ if (!ac) return; const t = ac.currentTime; [7, 5, 3, 1].forEach((d, i) => koto(nf(d, -1), t + i * .22, .2, 1.4, sfxGain)); }
+  };
+})();
+
+/* ---------- Construction d'une étape ---------- */
+function buildLevel(li){
+  const L = LEVELS[li], R = rng(4242 + li * 131);
+  const speed = 245 + li * 24;
+  const length = Math.round(speed * L.time);
+  const items = [], obs = [];
+  const air1 = 2 * JUMP_V / GRAV;            // durée d'un saut simple
+  const jumpH = dx => { const t = dx / speed; return JUMP_V * t - GRAV * t * t / 2; };
+  const arc = (x0, n, lift = 34) => { const span = speed * air1 * .82; for (let k = 0; k < n; k++){ const dx = span * (k + .5) / n + speed * air1 * .09; items.push({ x: x0 + dx, y: GROUND - jumpH(dx) - lift }); } return speed * air1; };
+  const obstacleW = li * .09;                 // les obstacles deviennent plus fréquents
+  let x = 650;
+  const picks = [
+    ['row', 3], ['arc', 3], ['high', 1.4 + li * .2],
+    ['rock', 2 + obstacleW * 10], ['puddle', 1.4 + obstacleW * 8], ['lantern', 1 + obstacleW * 10],
+    ['fence', li >= 1 ? 1 + obstacleW * 6 : 0], ['shrine', li >= 2 ? 1 : 0], ['combo', li >= 2 ? 1 + li * .4 : 0]
+  ];
+  const tot = picks.reduce((s, p) => s + p[1], 0);
+  let last = '';
+  while (x < length - 700){
+    let r = R() * tot, kind = 'row';
+    for (const [k, w] of picks){ r -= w; if (r <= 0){ kind = k; break; } }
+    if (kind === last && kind !== 'row' && kind !== 'arc') continue;
+    last = kind;
+    let w = 0;
+    if (kind === 'row'){ const n = 3 + Math.floor(R() * 3); for (let k = 0; k < n; k++) items.push({ x: x + k * 44, y: GROUND - 17 }); w = n * 44; }
+    else if (kind === 'arc'){ w = arc(x, 4 + Math.floor(R() * 2)); }
+    else if (kind === 'high'){ // il faut un double saut
+      items.push({ x: x + 60, y: GROUND - 120 }); items.push({ x: x + 110, y: GROUND - 205 }); if (R() < .5) items.push({ x: x + 158, y: GROUND - 205 }); w = 240; }
+    else if (kind === 'combo'){ // pierre, poupées au sol, lanterne
+      obs.push({ x: x + 40, type: 'rock' }); for (let k = 0; k < 3; k++) items.push({ x: x + 210 + k * 40, y: GROUND - 17 }); obs.push({ x: x + 420, type: 'lantern' }); items.push({ x: x + 420, y: GROUND - 200 }); w = 520; }
+    else { // obstacle simple, avec parfois des poupées par-dessus
+      const o = OBST[kind]; obs.push({ x: x + o.w / 2 + 70, type: kind });
+      const deco = R();
+      if (kind === 'lantern' && deco < .55) items.push({ x: x + o.w / 2 + 70, y: GROUND - 200 });
+      else if (deco < .6) arc(x + o.w / 2 + 70 - speed * air1 * .5, 3);
+      w = o.w + 140;
+    }
+    x += w + 170 + R() * 170 - li * 12;
+  }
+  items.forEach(d => { d.got = false; d.ph = R() * 6; });
+  const total = items.length;
+  const target = Math.ceil(total * (.55 + li * .03));
+  return { li, theme: L, speed, length, items, obs, total, target, gateX: length };
+}
+
+/* ---------- État du jeu ---------- */
+let G = null, cam = 0, state = 'menu', lastT = 0, tAll = 0;
+const P = { y: GROUND, vy: 0, ground: true, jumps: 0, inv: 0, hurt: 0 };
+const petals = [], sparks = [];
+let progress = store('progress') || { unlocked: 0, stars: [0, 0, 0, 0, 0] };
+
+function resetPlayer(){ Object.assign(P, { y: GROUND, vy: 0, ground: true, jumps: 0, inv: 0, hurt: 0, hearts: 3, got: 0, stop: false, doneT: 0, opened: false }); }
+function startLevel(li){
+  G = buildLevel(li); cam = -120; resetPlayer();
+  buildLayers(G.theme, li); kimonoFill = null;
+  document.documentElement.style.setProperty('--gate', G.theme.gate);
+  $('tgt').textContent = G.target; $('cnt').textContent = 0; $('stageName').textContent = `Étape ${li + 1}`;
+  updHearts();
+  showIntro();
+}
+function showIntro(){
+  const L = G.theme;
+  $('introNum').textContent = KNUM[G.li];
+  $('introKanji').textContent = L.kanji + '鳥居';
+  $('introTitle').textContent = `Étape ${G.li + 1} : ${L.name}`;
+  $('introText').textContent = `Attrape au moins ${G.target} daruma (sur ${G.total}) pour ouvrir ${L.gateName} !`;
+  setOverlay('intro'); state = 'intro';
+}
+function play(){ setOverlay(null); $('hud').hidden = false; state = 'play'; Snd.startMusic(); lastT = performance.now(); }
+function setOverlay(id){ ['welcome', 'intro', 'pause', 'result'].forEach(k => $(k).hidden = k !== id); }
+function updHearts(){ $('hearts').textContent = '❤️'.repeat(P.hearts) + '🤍'.repeat(3 - P.hearts); }
+function toast(txt){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = txt; document.body.appendChild(d); setTimeout(() => d.remove(), 2300); }
+
+function jump(){
+  if (state !== 'play' || P.stop) return;
+  if (P.ground){ P.vy = -JUMP_V; P.ground = false; P.jumps = 1; Snd.jump(false); puff(G ? cam + W * PX_FRAC : 0, GROUND, 5, '#e8d6c0'); }
+  else if (P.jumps < 2){ P.vy = -JUMP2_V; P.jumps = 2; Snd.jump(true); for (let k = 0; k < 8; k++) sparks.push({ x: cam + W * PX_FRAC, y: P.y - 20, vx: Math.cos(k / 8 * 6.28) * 90, vy: Math.sin(k / 8 * 6.28) * 90, life: .5, col: '#ffc2d9', petal: true }); }
+}
+function puff(x, y, n, col){ for (let k = 0; k < n; k++) sparks.push({ x, y: y - 3, vx: -60 - Math.random() * 60, vy: -Math.random() * 60, life: .45, col, r: 3 + Math.random() * 3 }); }
+
+function update(dt){
+  tAll += dt;
+  // pétales
+  while (petals.length < 34) petals.push({ x: Math.random() * W, y: Math.random() * -H, vy: 18 + Math.random() * 26, vx: -20 - Math.random() * 30, a: Math.random() * 6, s: 2 + Math.random() * 2.4 });
+  petals.forEach(p => { p.y += p.vy * dt; p.x += (p.vx - (state === 'play' && G ? G.speed * .15 : 0)) * dt + Math.sin(tAll * 2 + p.a) * .4; p.a += dt * 2; if (p.y > H + 10 || p.x < -20){ p.y = -10; p.x = Math.random() * W * 1.2; } });
+  for (let i = sparks.length - 1; i >= 0; i--){ const s = sparks[i]; s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 300 * dt; if (s.life <= 0) sparks.splice(i, 1); }
+  if (!G) { cam += 60 * dt; return; }
+  if (state !== 'play' && state !== 'gate') return;
+
+  const px = () => cam + W * PX_FRAC;
+  // avance
+  if (!P.stop){
+    let sp = G.speed * (P.hurt > 0 ? .55 : 1) * (state === 'gate' ? .8 : 1);
+    cam += sp * dt;
+  }
+  // physique verticale
+  if (!P.ground){ P.vy += GRAV * dt; P.y += P.vy * dt; if (P.y >= GROUND){ P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; puff(px(), GROUND, 4, '#e8d6c0'); } }
+  P.inv = Math.max(0, P.inv - dt); P.hurt = Math.max(0, P.hurt - dt);
+
+  const x = px();
+  // poupées
+  const bx0 = x - 12, bx1 = x + 14, by0 = P.y - 76, by1 = P.y;
+  for (const d of G.items){
+    if (d.got || d.x < x - 60 || d.x > x + 60) continue;
+    const cx = clamp(d.x, bx0, bx1), cy = clamp(d.y, by0, by1);
+    if ((cx - d.x) ** 2 + (cy - d.y) ** 2 < 20 * 20){
+      d.got = true; P.got++; $('cnt').textContent = P.got; Snd.collect(P.got);
+      for (let k = 0; k < 10; k++){ const a = k / 10 * 6.28; sparks.push({ x: d.x, y: d.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 - 40, life: .5, col: k % 2 ? '#ffd23f' : '#ff6a55', r: 2.5 }); }
+      sparks.push({ x: d.x, y: d.y - 10, vx: 0, vy: -50, life: .8, txt: '+1' });
+      if (P.got === G.target && !P.opened){ P.opened = true; Snd.open(); toast('🎉 La porte est ouverte !'); }
+    }
+  }
+  // obstacles
+  if (P.inv <= 0 && state === 'play'){
+    for (const o of G.obs){
+      const def = OBST[o.type];
+      if (o.x + def.w / 2 < x - 30 || o.x - def.w / 2 > x + 30) continue;
+      const ox0 = o.x - def.w / 2 + def.hit[0], ox1 = o.x + def.w / 2 - def.hit[2], oy0 = GROUND - def.h + def.hit[1];
+      const hit = o.type === 'puddle' ? (P.y >= GROUND - 2 && x + 4 > ox0 && x - 4 < ox1) : (bx1 - 4 > ox0 && bx0 + 4 < ox1 && by1 - 2 > oy0);
+      if (hit){
+        P.hearts--; updHearts(); P.inv = 1.4; P.hurt = .45;
+        if (o.type === 'puddle'){ Snd.splash(); for (let k = 0; k < 12; k++) sparks.push({ x, y: GROUND, vx: (Math.random() - .5) * 160, vy: -80 - Math.random() * 120, life: .6, col: '#8fd0f5', r: 2.5 }); }
+        else { Snd.hit(); if (P.ground) { P.vy = -260; P.ground = false; P.jumps = 2; } }
+        if (navigator.vibrate) try { navigator.vibrate(80); } catch(e){}
+        if (P.hearts <= 0){ endLevel(false, 'hearts'); return; }
+        break;
+      }
+    }
+  }
+  // porte de fin
+  if (state === 'play' && x >= G.gateX - 70){
+    if (P.got >= G.target){ state = 'gate'; P.doneT = 0; Snd.gong(); }
+    else { P.stop = true; endLevel(false, 'gate'); return; }
+  }
+  if (state === 'gate'){
+    P.doneT += dt;
+    if (P.doneT > .3 && P.doneT < 1.6 && Math.random() < .5){ const gx = G.gateX + (Math.random() - .5) * 200; sparks.push({ x: gx, y: 60 + Math.random() * 60, vx: (Math.random() - .5) * 60, vy: 40, life: 1.2, col: G.theme.bloom[0], petal: true }); }
+    if (P.doneT > 1.8) endLevel(true);
+  }
+}
+
+function endLevel(win, why){
+  state = 'over'; Snd.stopMusic();
+  const li = G.li, ratio = P.got / G.total;
+  if (win){
+    const stars = 1 + (ratio >= .8 ? 1 : 0) + (ratio >= .95 && P.hearts === 3 ? 1 : 0);
+    progress.stars[li] = Math.max(progress.stars[li] || 0, stars);
+    progress.unlocked = Math.max(progress.unlocked, Math.min(4, li + 1));
+    if (li === 4) progress.done = true;
+    store('progress', progress);
+    Snd.fanfare();
+    $('resKanji').textContent = '開門';
+    $('resStars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= stars ? '' : 'off'}">⭐</span>`).join('');
+    $('resStars').hidden = false;
+    if (li === 4){
+      $('resTitle').textContent = 'Bravo Camille !';
+      const tot = progress.stars.reduce((a, b) => a + b, 0);
+      $('resText').textContent = `Tu as franchi les 5 portes du Japon ! ${P.got} daruma sur cette étape, ${tot} étoiles sur 15 au total.`;
+      $('resMain').textContent = 'Recommencer';
+      $('resMain').onclick = () => startLevel(0);
+    } else {
+      $('resTitle').textContent = `${cap(G.theme.gateName)} est franchie !`;
+      $('resText').textContent = `${P.got} daruma sur ${G.total}. ${stars === 3 ? 'Parfait, sans une égratignure !' : stars === 2 ? 'Super ! Attrape-les tous sans te cogner pour la 3e étoile.' : 'Bien joué ! Plus de daruma = plus d\'étoiles.'}`;
+      $('resMain').textContent = 'Étape suivante';
+      $('resMain').onclick = () => startLevel(li + 1);
+    }
+  } else {
+    Snd.sad();
+    $('resKanji').textContent = '残念';
+    $('resStars').hidden = true;
+    if (why === 'hearts'){ $('resTitle').textContent = 'Aïe, Camille a trébuché !'; $('resText').textContent = 'Saute par-dessus les pierres, les lanternes et les flaques. Tu peux réessayer !'; }
+    else { $('resTitle').textContent = 'La porte reste fermée'; $('resText').textContent = `Il te manquait ${G.target - P.got} daruma (tu en as ${P.got}, il en faut ${G.target}). Réessaie !`; }
+    $('resMain').textContent = 'Réessayer';
+    $('resMain').onclick = () => startLevel(li);
+  }
+  $('resAlt').hidden = !win; $('resAlt').onclick = () => startLevel(li);
+  setTimeout(() => setOverlay('result'), win ? 200 : 700);
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- Rendu ---------- */
+const darumaImg = { c: null, sc: 0 };
+function darumaSprite(){
+  const k = SC * DPR;
+  if (darumaImg.sc !== k){ const s = 40; const c = mkCanvas(s * k, s * k); const x = c.getContext('2d'); x.scale(k, k); x.translate(s / 2, s / 2 - 1); drawDarumaShape(x, 14); darumaImg.c = c; darumaImg.sc = k; }
+  return darumaImg.c;
+}
+let skyGrad = null, skyKey = '';
+function render(){
+  const th = G ? G.theme : LEVELS[0];
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (skyKey !== th.name + cv.height){ skyGrad = ctx.createLinearGradient(0, 0, 0, cv.height); skyGrad.addColorStop(0, th.sky[0]); skyGrad.addColorStop(.55, th.sky[1]); skyGrad.addColorStop(1, th.sky[2]); skyKey = th.name + cv.height; }
+  ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(SC * DPR, 0, 0, SC * DPR, 0, 0);
+  // soleil / lune, étoiles
+  if (th.night){
+    ctx.fillStyle = '#fff'; const R = rng(9); for (let i = 0; i < 60; i++){ ctx.globalAlpha = .4 + .5 * Math.abs(Math.sin(tAll + i)); ctx.fillRect(R() * W, R() * 180, 1.6, 1.6); } ctx.globalAlpha = 1;
+    ctx.fillStyle = th.sun; ctx.beginPath(); ctx.arc(W * .78, 70, 26, 0, 7); ctx.fill(); ctx.fillStyle = th.sky[0]; ctx.beginPath(); ctx.arc(W * .78 + 11, 63, 23, 0, 7); ctx.fill();
+  } else {
+    const sy = th.name.includes('soir') ? 150 : 72;
+    const gl = ctx.createRadialGradient(W * .78, sy, 10, W * .78, sy, 90); gl.addColorStop(0, 'rgba(255,250,220,.9)'); gl.addColorStop(1, 'rgba(255,250,220,0)');
+    ctx.fillStyle = gl; ctx.fillRect(W * .78 - 90, sy - 90, 180, 180);
+    ctx.fillStyle = th.name.includes('soir') ? '#ff7a59' : th.sun; ctx.beginPath(); ctx.arc(W * .78, sy, th.name.includes('soir') ? 34 : 26, 0, 7); ctx.fill();
+  }
+  if (!layers) buildLayers(th, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  blitLayer(layers.far, .08); blitLayer(layers.mid, .25); blitLayer(layers.near, .5); blitLayer(groundTile, 1);
+  ctx.setTransform(SC * DPR, 0, 0, SC * DPR, -cam * SC * DPR, 0);
+
+  if (G){
+    const L = cam - 120, Rr = cam + W + 120;
+    // porte de fin
+    const gx = G.gateX;
+    if (gx > L - 200 && gx < Rr + 200){
+      drawTorii(ctx, gx, GROUND + 2, G.theme.gate, G.theme.gateDark, 250, { chrys: G.theme.chrys });
+      if (P.got < G.target){ // corde sacrée qui ferme la porte
+        const y = GROUND - 140, hw = 100;
+        ctx.strokeStyle = '#e9d6a6'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(gx - hw, y); ctx.quadraticCurveTo(gx, y + 30, gx + hw, y); ctx.stroke();
+        ctx.strokeStyle = '#b89b5e'; ctx.lineWidth = 2; for (let k = -hw + 8; k < hw; k += 12){ const yy = y + 30 * (1 - (k / hw) ** 2) * .5; ctx.beginPath(); ctx.moveTo(gx + k - 4, yy - 3); ctx.lineTo(gx + k + 4, yy + 3); ctx.stroke(); }
+        ctx.fillStyle = '#fff'; [-60, -20, 20, 60].forEach(k => { const yy = y + 30 * (1 - (k / hw) ** 2) * .5 + 3; ctx.beginPath(); ctx.moveTo(gx + k, yy); ctx.lineTo(gx + k + 6, yy + 6); ctx.lineTo(gx + k, yy + 12); ctx.lineTo(gx + k + 6, yy + 18); ctx.lineTo(gx + k + 1, yy + 18); ctx.lineTo(gx + k - 5, yy + 12); ctx.lineTo(gx + k + 1, yy + 6); ctx.lineTo(gx + k - 4, yy); ctx.closePath(); ctx.fill(); });
+      }
+    }
+    // obstacles
+    for (const o of G.obs) if (o.x > L && o.x < Rr) drawObstacle(ctx, o, G.theme, tAll);
+    // daruma
+    const img = darumaSprite(), ds = 40;
+    for (const d of G.items){ if (d.got || d.x < L || d.x > Rr) continue;
+      const bob = d.y < GROUND - 30 ? Math.sin(tAll * 3 + d.ph) * 3 : 0, rock = d.y >= GROUND - 30 ? Math.sin(tAll * 4 + d.ph) * .12 : 0;
+      ctx.save(); ctx.translate(d.x, d.y + bob); if (rock) { ctx.translate(0, 14); ctx.rotate(rock); ctx.translate(0, -14); }
+      ctx.drawImage(img, -ds / 2, -ds / 2 + 1, ds, ds); ctx.restore(); }
+    // Camille
+    const px = cam + W * PX_FRAC;
+    const hgt = clamp((GROUND - P.y) / 200, 0, 1);
+    drawCamille(ctx, px, P.y, tAll, { ground: P.ground && !P.stop ? true : P.ground, blink: P.inv > 0, hurt: P.hurt > 0, happy: state === 'gate', shadowDy: GROUND - P.y, shadowK: 1 - hgt * .5 });
+    // devant la porte : pilier avant dessiné par-dessus Camille ? (non, la porte reste derrière)
+  } else {
+    // écran d'accueil : Camille court sur place
+    const px = cam + W * .5;
+    drawCamille(ctx, px, GROUND, tAll, { ground: true, happy: true });
+  }
+  // étincelles
+  for (const s of sparks){
+    ctx.globalAlpha = clamp(s.life * 2, 0, 1);
+    if (s.txt){ ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3a2340'; ctx.lineWidth = 3; ctx.font = '16px "Lilita One", sans-serif'; ctx.textAlign = 'center'; ctx.strokeText(s.txt, s.x, s.y); ctx.fillText(s.txt, s.x, s.y); }
+    else if (s.petal){ ctx.fillStyle = s.col; ctx.beginPath(); ctx.ellipse(s.x, s.y, 3.2, 1.8, s.life * 6, 0, 7); ctx.fill(); }
+    else { ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, s.r || 2, 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  // pétales qui tombent (repère écran)
+  ctx.setTransform(SC * DPR, 0, 0, SC * DPR, 0, 0);
+  for (const p of petals){ ctx.fillStyle = th.bloom[(p.s * 10 | 0) % 3]; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.beginPath(); ctx.ellipse(0, 0, p.s * 1.4, p.s * .8, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  // barre de progression vers la porte
+  if (G && (state === 'play' || state === 'gate')){
+    const bw = Math.min(260, W * .32), bx = (W - bw) / 2, by = H - 18;
+    ctx.fillStyle = 'rgba(255,248,242,.85)'; ctx.strokeStyle = '#3a2340'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, 8, 4); ctx.fill(); ctx.stroke();
+    const k = clamp((cam + W * PX_FRAC) / G.gateX, 0, 1);
+    ctx.fillStyle = '#f28bb4'; ctx.beginPath(); ctx.roundRect(bx + 1, by + 1, (bw - 2) * k, 6, 3); ctx.fill();
+    drawTorii(ctx, bx + bw + 10, by + 9, G.theme.gate, G.theme.gateDark, 18);
+  }
+}
+
+/* ---------- Boucle ---------- */
+function frame(now){
+  const dt = Math.min(.034, (now - lastT) / 1000 || 0); lastT = now;
+  if (state !== 'paused') update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Mise à l'échelle et orientation ---------- */
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const w = innerWidth, h = innerHeight;
+  cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+  SC = h / H; W = w / SC;
+  darumaImg.sc = 0; skyKey = '';
+  if (G) buildLayers(G.theme, G.li); else buildLayers(LEVELS[0], 0);
+  const portrait = h > w && matchMedia('(pointer:coarse)').matches;
+  $('rotate').hidden = !portrait;
+  if (portrait && state === 'play') pause();
+}
+addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+/* ---------- Contrôles ---------- */
+function onPress(e){
+  if (e.target.closest && e.target.closest('button')) return;
+  if (state === 'play'){ e.preventDefault(); jump(); }
+}
+addEventListener('pointerdown', onPress, { passive: false });
+addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp'){ if (state === 'play'){ e.preventDefault(); jump(); } }
+  if (e.code === 'Escape' || e.code === 'KeyP'){ state === 'play' ? pause() : state === 'paused' && resume(); }
+});
+function pause(){ if (state !== 'play') return; state = 'paused'; Snd.stopMusic(); setOverlay('pause'); }
+function resume(){ setOverlay(null); state = 'play'; lastT = performance.now(); Snd.startMusic(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+function goFull(){
+  const d = document.documentElement;
+  try { if (!document.fullscreenElement && d.requestFullscreen && matchMedia('(pointer:coarse)').matches) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch(e){}
+}
+$('playBtn').onclick = () => { Snd.init(); goFull(); startLevel(Math.min(progress.unlocked, 4) === 0 ? 0 : firstUnfinished()); };
+function firstUnfinished(){ for (let i = 0; i <= progress.unlocked; i++) if (!progress.stars[i]) return i; return progress.unlocked; }
+$('goBtn').onclick = () => { Snd.init(); play(); };
+$('pauseBtn').onclick = pause;
+$('resumeBtn').onclick = resume;
+$('quitBtn').onclick = toMenu;
+$('resMenu').onclick = toMenu;
+function toMenu(){ Snd.stopMusic(); G = null; state = 'menu'; $('hud').hidden = true; buildLayers(LEVELS[0], 0); kimonoFill = null; renderGates(); setOverlay('welcome'); }
+const ICON_ON = '<svg viewBox="0 0 20 20"><path d="M3 7h3l4-3v12l-4-3H3z" fill="currentColor"/><path d="M13 6.5c1.2 1 1.2 6 0 7M15.5 4.5c2.3 2 2.3 9 0 11" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 20 20"><path d="M3 7h3l4-3v12l-4-3H3z" fill="currentColor"/><path d="M13 7l5 6M18 7l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function paintMute(){ $('muteBtn').innerHTML = Snd.muted ? ICON_OFF : ICON_ON; $('muteBtn').setAttribute('aria-label', Snd.muted ? 'Remettre le son' : 'Couper le son'); }
+$('muteBtn').onclick = () => { Snd.init(); Snd.toggle(); paintMute(); };
+
+function renderGates(){
+  const box = $('gatesWelcome'); box.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button'); b.className = 'gate'; b.disabled = i > progress.unlocked;
+    const c = mkCanvas(112, 88); const x = c.getContext('2d'); x.scale(2, 2); drawTorii(x, 28, 42, L.gate, L.gateDark, 38, { chrys: L.chrys });
+    const s = progress.stars[i] || 0;
+    b.append(c); b.insertAdjacentHTML('beforeend', `<b>${i > progress.unlocked ? '🔒 ' : ''}Étape ${i + 1}</b><span>${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}</span>`);
+    b.setAttribute('aria-label', `Étape ${i + 1} : ${L.name}`);
+    b.onclick = () => { Snd.init(); goFull(); startLevel(i); };
+    box.append(b);
+  });
+}
+
+/* ---------- Démarrage ---------- */
+paintIcon($('hudDaruma')); document.querySelectorAll('.ic-daruma').forEach(paintIcon);
+paintMute(); renderGates(); resize();
+requestAnimationFrame(t => { lastT = t; frame(t); });
+// mode test : ?niveau=3 ouvre directement l'étape 3
+const qs = new URLSearchParams(location.search); if (qs.get('niveau')) startLevel(clamp((+qs.get('niveau') || 1) - 1, 0, 4));
+window.__G = () => ({ G, P, state, cam });
+</script>
+</body>
+</html>
