@@ -301,8 +301,8 @@ function drawCamille(c, x, y, t, st){
   c.save(); c.translate(0, bob + (st.shadowDy || 0)); c.fillStyle = 'rgba(40,20,40,.18)'; c.beginPath(); c.ellipse(2, 0, 18 * (st.shadowK || 1), 4 * (st.shadowK || 1), 0, 0, 7); c.fill(); c.restore();
 
   // tresse arrière (derrière le corps)
-  const sway = air ? -0.5 : Math.sin(run + 1) * .25 - .15;
-  drawBraid(c, -6, -62, sway - .35, true);
+  const sway = air ? .55 : Math.sin(run + 1) * .12 + .12;
+  drawBraid(c, -12, -63, sway + .25, true);
 
   // jambes + bottes
   const legA = air ? .55 : Math.sin(run) * .8, legB = air ? -.35 : -Math.sin(run) * .8;
@@ -338,6 +338,8 @@ function drawCamille(c, x, y, t, st){
   for (let k = 0; k < 9; k++){ const a = Math.PI * (k / 8); c.beginPath(); c.arc(Math.cos(a) * -9.5, -51 - Math.sin(a) * 3.2, 4.2, 0, 7); c.fill(); }
   c.fillStyle = '#eef1f6'; c.beginPath(); c.arc(-8, -49, 3, 0, 7); c.arc(8, -49, 3, 0, 7); c.fill();
 
+  // tresse visible : elle part de derrière l'oreille et tombe dans le dos
+  drawBraid(c, -8, -61, sway, false);
   // tête
   c.save(); c.translate(1, -66); c.rotate(air ? -.06 : Math.sin(run * 2) * .025);
   c.fillStyle = HAIR; c.beginPath(); c.arc(-1, 0, 15.5, 0, 7); c.fill();   // arrière cheveux
@@ -362,8 +364,6 @@ function drawCamille(c, x, y, t, st){
   c.save(); c.translate(-9, -9); c.fillStyle = '#ffd1e3'; for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; c.beginPath(); c.ellipse(Math.cos(a)*3.3, Math.sin(a)*3.3, 2.8, 2, a, 0, 7); c.fill(); } c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 1.6, 0, 7); c.fill(); c.restore();
   c.restore();
 
-  // tresse avant
-  drawBraid(c, 0, -60, sway, false);
   // bras avant + manche
   drawSleeve(c, 3, -49, air ? -1.6 : Math.sin(run) * .7, false);
   c.restore();
