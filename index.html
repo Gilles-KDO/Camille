@@ -840,10 +840,11 @@ function buildRescue(li){
     x += w + 270 + R() * 170 - k01 * 100;
   }
   items.forEach(d => { d.got = false; d.ph = R() * 6; });
-  return { li, theme: L, speed, length, items, obs, plats, haz, shots: [], total: 0, target: 0, gateX: length, rescue: true, cage: 0 };
+  return { li, theme: L, speed, length, items, obs, plats, haz, shots: [], tips: {}, total: 0, target: 0, gateX: length, rescue: true, cage: 0 };
 }
 
 // rectangle de collision d'un danger (repère du monde) ou null
+const TIPS = { ninjaRun: '🥷 Saute par-dessus le ninja !', ninjaHop: '🥷 Passe dessous quand il saute, ou retombe sur lui !', spikes: '🎋 Saute par-dessus les pics de bambou !', trap: '🕳️ Saute par-dessus la trappe !', log: '🪵 Saute par-dessus le tronc !', swing: '🏮 Saute par-dessus la lanterne !', ninjaThrow: '⭐ Saute pour éviter les shurikens !' };
 function hazRect(h, t){
   switch (h.type){
     case 'ninjaRun': case 'ninjaThrow': return [h.x - 12, h.by - 46, h.x + 12, h.by];
@@ -857,14 +858,14 @@ function hazRect(h, t){
 }
 const hopOff = (h, t) => 135 * Math.abs(Math.sin(Math.PI * (t + h.ph) / 1.4));
 function spikeH(h, t){ const u = (t + h.ph) % 2.2; return u < .9 ? 0 : u < 1.05 ? (u - .9) / .15 * 34 : u < 2.0 ? 34 : (2.2 - u) / .2 * 34; }
-function swingPos(h, t){ const a = .95 * Math.sin(2.1 * t + h.ph), py = GROUND - 235; return { x: h.x + Math.sin(a) * 170, y: py + Math.cos(a) * 170, a, px: h.x, py }; }
+function swingPos(h, t){ const a = .5 * Math.sin(1.5 * t + h.ph), py = GROUND - 210; return { x: h.x + Math.sin(a) * 186, y: py + Math.cos(a) * 186, a, px: h.x, py }; }
 
 function updateRescue(dt, x){
   const t = tAll;
   // dangers mobiles
   for (const h of G.haz){
     if (h.dead){ h.deadT = (h.deadT || 0) + dt; continue; }
-    if (!h.active && h.x - x < 640) h.active = true;
+    if (!h.active && h.x - x < 640){ h.active = true; const tip = TIPS[h.type]; if (tip && !G.tips[h.type]){ G.tips[h.type] = true; toast(tip); } }
     if (!h.active) continue;
     if (h.type === 'ninjaRun' || h.type === 'log'){ h.x -= h.v * dt; h.rot = (h.rot || 0) - h.v * dt / 14; }
     if (h.type === 'ninjaThrow' && h.x > x + 70){ h.cd -= dt; if (h.cd <= 0){ h.cd = 1.5; h.throwT = .25; G.shots.push({ type: 'shuriken', x: h.x - 14, y: h.by - 28, v: 240 }); Snd.whoosh(); } }
@@ -1088,7 +1089,7 @@ function livesNow(){ return RUN.hearts === 3 ? 'Tu as 3 cœurs.' : RUN.hearts ==
 function play(){ setOverlay(null); $('hud').hidden = false; state = 'play'; Snd.startMusic(G && G.rescue ? 'taiko' : 'zen'); lastT = performance.now(); }
 function setOverlay(id){ ['welcome', 'intro', 'pause', 'result', 'over'].forEach(k => $(k).hidden = k !== id); }
 function updHearts(n = P.hearts){ n = Math.max(0, n); $('hearts').textContent = '❤️'.repeat(n) + '🤍'.repeat(3 - n); }
-function toast(txt){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = txt; document.body.appendChild(d); setTimeout(() => d.remove(), 2300); }
+function toast(txt){ document.querySelectorAll('.toast').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = txt; document.body.appendChild(d); setTimeout(() => d.remove(), 2300); }
 
 function jump(){
   if (state !== 'play' || P.stop) return;
