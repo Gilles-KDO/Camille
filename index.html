@@ -89,6 +89,14 @@ h2{font-size:32px;color:var(--red)}
 .score b{font-family:var(--display);font-weight:400;font-size:40px;color:var(--red);vertical-align:-4px;margin-right:4px}
 @media (max-width:560px){.duo{grid-template-columns:1fr}.souvenir{justify-self:center}.souvenir img{height:160px}}
 #introCard:not(.duo) .col{display:contents}
+.guidecard{max-width:820px;gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:4px 8px 4px 4px;text-align:left;font-size:12px;line-height:1.2}
+.tile canvas{width:64px;height:52px;border-radius:8px;background:linear-gradient(#3b2f5e,#7a5a8c)}
+.tile b{display:block;font-family:var(--display);font-weight:400;font-size:14px;color:var(--red)}
+.tile.bonus{background:#eaffe6;border-color:#2f7a3a}.tile.bonus b{color:#2f7a3a}
+@media (max-width:620px){.tiles{grid-template-columns:repeat(2,1fr)}}
+@media (max-height:420px){.tile{font-size:11px}.tile canvas{width:54px;height:44px}.tile b{font-size:13px}}
 #rotate{background:#ffe3ee;z-index:10}
 #rotate .phone{width:46px;height:76px;border:4px solid var(--ink);border-radius:10px;margin:0 auto;animation:rot 2s ease-in-out infinite}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
@@ -155,6 +163,16 @@ h2{font-size:32px;color:var(--red)}
       <p class="sub" id="introSub">Touche l'écran pour sauter, touche encore en l'air pour un double saut.</p>
       <div class="row"><button class="btn" id="goBtn">C'est parti !</button></div>
     </div>
+  </div>
+</div>
+
+<!-- Guide des dangers (étape 6) -->
+<div class="overlay" id="guide" hidden>
+  <div class="card guidecard">
+    <h2>Attention aux pièges !</h2>
+    <div class="tiles" id="tiles"></div>
+    <p class="sub"><b>Astuce :</b> retombe sur un ninja pour le faire fuir. Touche une fois pour sauter, deux fois pour un double saut.</p>
+    <div class="row"><button class="btn" id="guideBtn">Compris, on y va !</button></div>
   </div>
 </div>
 
@@ -1087,7 +1105,7 @@ function showIntro(){
 }
 function livesNow(){ return RUN.hearts === 3 ? 'Tu as 3 cœurs.' : RUN.hearts === 2 ? 'Il te reste 2 cœurs.' : 'Il ne te reste qu\'un cœur, prudence !'; }
 function play(){ setOverlay(null); $('hud').hidden = false; state = 'play'; Snd.startMusic(G && G.rescue ? 'taiko' : 'zen'); lastT = performance.now(); }
-function setOverlay(id){ ['welcome', 'intro', 'pause', 'result', 'over'].forEach(k => $(k).hidden = k !== id); }
+function setOverlay(id){ ['welcome', 'intro', 'guide', 'pause', 'result', 'over'].forEach(k => $(k).hidden = k !== id); }
 function updHearts(n = P.hearts){ n = Math.max(0, n); $('hearts').textContent = '❤️'.repeat(n) + '🤍'.repeat(3 - n); }
 function toast(txt){ document.querySelectorAll('.toast').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = txt; document.body.appendChild(d); setTimeout(() => d.remove(), 2300); }
 
@@ -1386,7 +1404,38 @@ function goFull(){
 }
 $('playBtn').onclick = () => { Snd.init(); goFull(); newRun(0); };
 $('overBtn').onclick = toMenu;
-$('goBtn').onclick = () => { Snd.init(); play(); };
+$('goBtn').onclick = () => { Snd.init(); if (G && G.rescue){ renderGuide(); setOverlay('guide'); } else play(); };
+$('guideBtn').onclick = () => { Snd.init(); play(); };
+function renderGuide(){
+  const box = $('tiles'); if (box.childElementCount) return;
+  const T = [
+    ['ninjaRun', 'Ninja coureur', 'Il fonce vers toi : saute !', 70, {}],
+    ['ninjaHop', 'Ninja sauteur', 'Passe dessous ou saute-lui dessus.', 110, { t: .12 }],
+    ['ninjaThrow', 'Lanceur d\'étoiles', 'Saute par-dessus ses shurikens.', 70, { star: true }],
+    ['spikes', 'Pics de bambou', 'Un « ! » prévient : saute !', 60, { t: 1.5 }],
+    ['trap', 'Trappe', 'Saute par-dessus le trou.', 50, {}],
+    ['log', 'Tronc qui roule', 'Il roule vers toi : saute !', 50, {}],
+    ['swing', 'Lanterne qui balance', 'Au ras du sol : saute !', 110, { t: 0 }],
+    ['onigiri', 'Onigiri (bonus)', 'Redonne un cœur ❤️', 60, {}]
+  ];
+  for (const [type, name, txt, span, o] of T){
+    const d = document.createElement('div'); d.className = 'tile' + (type === 'onigiri' ? ' bonus' : '');
+    const cw = 128, ch = 104, c = mkCanvas(cw, ch), x = c.getContext('2d');
+    const k = Math.min(2.2, (ch - 14) / span, (cw - 8) / (type === 'trap' ? 80 : type === 'ninjaThrow' ? 100 : 50));
+    x.fillStyle = '#56805a'; x.fillRect(0, ch - 10, cw, 10);
+    x.save(); x.translate(cw / 2, ch - 10); x.scale(k, k); x.translate(0, -GROUND);
+    if (type === 'onigiri') drawOnigiri(x, 0, GROUND - 22);
+    else {
+      const h = { type, x: 0, by: GROUND, ph: 0, active: true, v: 0 };
+      if (type === 'swing'){ x.translate(0, 0); }
+      drawHazard(x, h, o.t || 0);
+      if (o.star){ x.save(); x.translate(-38, GROUND - 28); drawStar(x, 8); x.restore(); }
+    }
+    x.restore();
+    d.append(c); d.insertAdjacentHTML('beforeend', `<div><b>${name}</b>${txt}</div>`);
+    box.append(d);
+  }
+}
 $('pauseBtn').onclick = pause;
 $('resumeBtn').onclick = resume;
 $('quitBtn').onclick = toMenu;
