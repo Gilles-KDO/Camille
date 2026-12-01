@@ -1097,7 +1097,7 @@ let TEMPLE_OPEN = 0;
 /* ---------- Étape 7 : les biches de Nara ---------- */
 function buildDeer(li){
   const L = LEVELS[li], R = rng(2024);
-  const speed = 320, length = 26000;
+  const speed = 320, length = 20500;
   const deer = [], items = [];
   let x = 650, n = 0;
   const kinds = [['stand', 3], ['walk', 2.4], ['pair', 2], ['leap', 1.6]];
@@ -1195,7 +1195,7 @@ function updateDeer(dt, x){
 function drawDeer(c, x, y, t, o = {}){
   // biche sika, regarde vers la gauche (face = -1) ou la droite (face = 1)
   const face = o.face || -1, s = o.small ? .82 : 1;
-  c.save(); c.translate(x, y); c.scale(-face * s, s);   // dessinée tournée vers la droite, puis retournée
+  c.save(); c.translate(x, y); c.scale(face * s, s);   // dessinée tournée vers la droite, retournée si face = -1
   c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 0, 20, 3.5, 0, 0, 7); c.fill();
   const off = o.off || 0; c.translate(0, -off);
   const run = o.run ? t * 14 : 0, body = '#c98a4f', dark = '#9c6435';
@@ -1677,9 +1677,9 @@ function render(){
       for (const it of G.items){ if (it.got || it.x < L || it.x > Rr) continue; ctx.save(); ctx.translate(it.x, it.y + (it.sit ? 0 : Math.sin(tAll * 3 + it.ph) * 3)); drawSenbeiShape(ctx, 9); ctx.restore(); }
       for (const s2 of G.shots){ ctx.save(); ctx.translate(s2.x, s2.y); ctx.rotate(s2.rot); drawSenbeiShape(ctx, 7); ctx.restore(); }
       const fx = cam + W * PX_FRAC;
-      G.followers.forEach((f, i) => { const bob = Math.abs(Math.sin(tAll * 9 + i)) * 3; drawDeer(ctx, fx - 70 - i * 46, GROUND - bob, tAll, { face: 1, run: true, small: f.small }); if (Math.sin(tAll * 4 + i) > 0){ ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🍘?', fx - 62 - i * 46, GROUND - 58); } });
+      G.followers.forEach((f, i) => { const bob = Math.abs(Math.sin(tAll * 9 + i)) * 3; drawDeer(ctx, fx - 100 - i * 46, GROUND - bob, tAll, { face: 1, run: true, small: f.small }); if (Math.sin(tAll * 4 + i) > 0){ ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🍘?', fx - 92 - i * 46, GROUND - 58); } });
       const jy = G.jy.length ? G.jy[0] : P.y;
-      drawJustineRun(ctx, fx + 44, jy - 3, tAll, { ground: jy >= P.y - .5 ? P.ground : false, happy: state === 'gate', idle: P.stop && P.ground, shadowDy: GROUND - jy + 2, shadowK: 1 - clamp((GROUND - jy) / 200, 0, 1) * .5 });
+      drawJustineRun(ctx, fx - 40, jy - 3, tAll, { ground: jy >= P.y - .5 ? P.ground : false, happy: state === 'gate', idle: P.stop && P.ground, shadowDy: GROUND - jy + 2, shadowK: 1 - clamp((GROUND - jy) / 200, 0, 1) * .5 });
     }
     // daruma
     const img = darumaSprite(), ds = 40;
@@ -1770,7 +1770,7 @@ function goFull(){
 }
 $('playBtn').onclick = () => { Snd.init(); goFull(); newRun(0); };
 $('overBtn').onclick = toMenu;
-$('goBtn').onclick = () => { Snd.init(); if (G && (G.rescue || G.deerMode)){ renderGuide(G.deerMode ? 'deer' : 'ninja'); setOverlay('guide'); } else play(); };
+$('goBtn').onclick = () => { Snd.init(); if (G && G.rescue){ renderGuide('ninja'); setOverlay('guide'); } else play(); };
 $('guideBtn').onclick = () => { Snd.init(); play(); };
 function renderGuide(kind){
   const box = $('tiles'); if (box.dataset.kind === kind) return; box.dataset.kind = kind; box.innerHTML = '';
