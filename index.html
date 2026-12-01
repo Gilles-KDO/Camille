@@ -366,10 +366,12 @@ function drawCamille(c, x, y, t, st){
   if (BUN){ if (!jFill) jFill = c.createPattern(jPattern, 'repeat'); } else if (!kimonoFill) kimonoFill = c.createPattern(kimonoPattern, 'repeat');
   const kf = BUN ? jFill : kimonoFill;
   c.save();
-  c.beginPath(); c.moveTo(-9, -52); c.lineTo(9, -52); c.lineTo(12, -24); c.quadraticCurveTo(0, -19, -13, -24); c.closePath();
+  c.beginPath(); c.moveTo(-9, -52); c.lineTo(9, -52); c.lineTo(13.5, -13); c.quadraticCurveTo(0, -9, -14.5, -13); c.closePath();
   c.fillStyle = kf; c.fill(); c.lineWidth = 1.6; c.strokeStyle = KIMONO_D; c.stroke();
+  // ourlet du kimono
+  c.lineWidth = 2.4; c.beginPath(); c.moveTo(-14, -14.2); c.quadraticCurveTo(0, -10.4, 13, -14.2); c.stroke();
   // pan du kimono qui flotte
-  c.beginPath(); c.moveTo(-13, -24); c.quadraticCurveTo(-17 - (air ? 4 : Math.sin(run) * 2), -26, -15, -34); c.lineTo(-10, -36); c.closePath(); c.fillStyle = KIMONO_D; c.fill();
+  c.beginPath(); c.moveTo(-14.5, -13); c.quadraticCurveTo(-19 - (air ? 5 : Math.sin(run) * 2.5), -17, -15, -29); c.lineTo(-10, -32); c.closePath(); c.fillStyle = KIMONO_D; c.fill();
   // croisement du col
   c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-5, -50); c.lineTo(5, -38); c.stroke();
   // obi
