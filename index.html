@@ -173,7 +173,7 @@ h2{font-size:32px;color:var(--red)}
   </div>
 </div>
 
-<!-- Guide des dangers (étape 6) -->
+<!-- Guide des dangers (étape 5) -->
 <div class="overlay" id="guide" hidden>
   <div class="card guidecard">
     <h2 id="guideTitle">Attention aux pièges !</h2>
@@ -233,15 +233,13 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function store(k, v){ try{ if (v === undefined) return JSON.parse(localStorage.getItem('camille-' + k)); localStorage.setItem('camille-' + k, JSON.stringify(v)); }catch(e){ return null; } }
 function mkCanvas(w, h){ const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
 
-/* ---------- Les 5 étapes ---------- */
-const KNUM = ['一','二','三','四','五','六','七'];
+/* ---------- Les étapes ---------- */
+const KNUM = ['一','二','三','四','五','六'];
 const LEVELS = [
   { name:'Le sentier des cerisiers', gateName:'la porte vermillon', gate:'#e2452b', gateDark:'#2b2025', kanji:'朱', time:50,
     sky:['#8fd3ff','#d9f1ff','#ffe3ee'], sun:'#fff6c9', far:'#b7cde8', far2:'#cfdcee', mid:'#c99bb8', bloom:['#ffc2d9','#ffadc9','#ffd9e8'], trunk:'#7a4b3a', ground:['#8fd36a','#74c157','#5fa948'], leaf:['#6dbb5f','#4f9e4f','#86cc6e'], grass:'#8cc46b', night:false },
   { name:'La forêt de bambous', gateName:'la porte en bois', gate:'#d9b47a', gateDark:'#8a6a3e', kanji:'木', time:55, chrys:true,
     sky:['#a6e0ff','#e3f6ff','#f3ffe6'], sun:'#fff6c9', far:'#9fc7b8', far2:'#c3ddd0', mid:'#7fae7a', bloom:['#ffc8dc','#ffb3cc','#fff0f5'], trunk:'#7a5238', ground:['#86cf63','#6bbb50','#57a342'], leaf:['#5fae5a','#478f45','#7bbf62'], grass:'#6fb35a', bamboo:true, night:false },
-  { name:'Le lac du grand temple', gateName:'la porte noire', gate:'#2d2a30', gateDark:'#111', kanji:'黒', time:58,
-    sky:['#7fc4f2','#cfe9fb','#fff1d6'], sun:'#fff2b0', far:'#9db3d6', far2:'#bcd0e8', mid:'#a07c9a', bloom:['#ff9fc2','#ffbdd5','#ffe1ec'], trunk:'#5e3b30', ground:['#8ed26b','#72bd55','#5ca546'], leaf:['#68b45c','#4b964c','#82c66b'], grass:'#88bb63', lake:true, night:false },
   { name:'Le soir doré', gateName:'la porte dorée', gate:'#f0b83a', gateDark:'#9a6a12', kanji:'金', time:62,
     sky:['#ff9e7a','#ffc79a','#ffe9c2'], sun:'#ffe08a', far:'#c98a8f', far2:'#e3a9a0', mid:'#9e5f72', bloom:['#ff9fbe','#ffb7cd','#ffd5e1'], trunk:'#5b3328', ground:['#a8c763','#8fb553','#789c45'], leaf:['#7a9c4c','#5f8440','#94b35c'], grass:'#9bab55', night:false },
   { name:'La nuit des lanternes', gateName:'la porte rose sakura', gate:'#f6a3c2', gateDark:'#a34d74', kanji:'夜', time:66,
@@ -874,7 +872,7 @@ function buildLevel(li){
   return { li, theme: L, speed, length, items, obs, plats, total, target, gateX: length };
 }
 
-/* ---------- Étape 6 : délivrer Justine (ninjas et pièges) ---------- */
+/* ---------- Étape 5 : délivrer Justine (ninjas et pièges) ---------- */
 function buildRescue(li){
   const L = LEVELS[li], R = rng(777);
   const speed = 285, length = 22500;
@@ -1117,7 +1115,7 @@ function drawJustine(c, x, y, t, happy){
 function drawCastleIcon(c, x, y, s){ c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#8d8796'; c.fillRect(-9, -6, 18, 6); c.fillStyle = '#f3eee6'; c.fillRect(-6, -13, 12, 7); c.fillRect(-4, -19, 8, 5); c.fillStyle = '#2f3346'; c.fillRect(-9, -14, 18, 2.5); c.fillRect(-7, -20, 14, 2.5); c.fillRect(-5, -24, 10, 2.5); c.restore(); }
 
 let TEMPLE_OPEN = 0;
-/* ---------- Étape 7 : les biches de Nara ---------- */
+/* ---------- Étape 6 : les biches de Nara ---------- */
 function buildDeer(li){
   const L = LEVELS[li], R = rng(2024);
   const speed = 320, length = 20500;
@@ -1390,7 +1388,9 @@ function drawDeerIcon(c, x, y, s){ drawDeer(c, x, y, 0, { face: 1, small: false 
 let G = null, cam = 0, state = 'menu', lastT = 0, tAll = 0;
 const P = { y: GROUND, vy: 0, ground: true, jumps: 0, inv: 0, hurt: 0 };
 const petals = [], sparks = [];
-let progress = store('progress') || { unlocked: 0, stars: [0, 0, 0, 0, 0, 0, 0] };
+let progress = store('progress') || { unlocked: 0, stars: [0, 0, 0, 0, 0, 0], v: 2 };
+// ancienne progression (7 étapes, avec la porte noire en 3e) : on retire l'étape 3
+if (!progress.v){ progress.stars = (progress.stars || []).filter((_, i) => i !== 2).slice(0, 6); if (progress.unlocked > 2) progress.unlocked--; progress.v = 2; store('progress', progress); }
 
 function platAt(x){ if (!G) return null; for (const p of G.plats) if (x >= p.x0 - 6 && x <= p.x1 + 6) return p; return null; }
 function resetPlayer(){ Object.assign(P, { y: GROUND, vy: 0, ground: true, jumps: 0, inv: 0, hurt: 0, hearts: RUN.hearts, hitStage: false, got: 0, stop: false, doneT: 0, opened: false }); }
@@ -1414,13 +1414,13 @@ function showIntro(){
   $('introCard').classList.toggle('duo', !!(G.rescue || G.deerMode)); $('introPhoto').hidden = !G.rescue; $('introNara').hidden = !G.deerMode;
   if (G.deerMode){
     $('introKanji').textContent = '奈良';
-    $('introTitle').textContent = 'Étape 7 : Les biches de Nara';
+    $('introTitle').textContent = 'Étape 6 : Les biches de Nara';
     $('introText').textContent = 'Libérées, Camille et Justine s\'enfuient au lever du jour vers le grand temple de Nara. Mais sur le chemin, les biches ont très faim !';
     $('introSub').textContent = 'Saute par-dessus chaque biche et touche une 2e fois en l\'air pour lui lancer un biscuit 🍘. Ramasse les biscuits en route. Si 3 biches affamées vous suivent, c\'est perdu !';
     $('goBtn').textContent = 'En route !';
   } else if (G.rescue){
     $('introKanji').textContent = '忍者';
-    $('introTitle').textContent = 'Étape 6 : Délivrer Justine !';
+    $('introTitle').textContent = 'Étape 5 : Délivrer Justine !';
     $('introText').textContent = 'Oh non ! Des ninjas ont enlevé Justine, la grande sœur de Camille, et l\'ont enfermée au pied de leur château. Cours, saute et évite leurs pièges pour la délivrer !';
     $('introSub').textContent = `Saute par-dessus les ninjas et les pièges, ou retombe sur un ninja pour le faire fuir. Les onigiri 🍙 redonnent un cœur. ${livesNow()}`;
     $('goBtn').textContent = 'À la rescousse !';
@@ -1546,7 +1546,7 @@ function endLevel(win, why){
   if (win){
     const stars = G.deerMode ? 3 - G.followers.length : G.rescue ? clamp(P.hearts, 1, 3) : 1 + (ratio >= .8 ? 1 : 0) + (ratio >= .95 && !P.hitStage ? 1 : 0);
     progress.stars[li] = Math.max(progress.stars[li] || 0, stars);
-    progress.unlocked = Math.max(progress.unlocked, Math.min(6, li + 1));
+    progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length - 1, li + 1));
     store('progress', progress);
     if (G.deerMode){ gameOver('nara'); return; }
     if (G.rescue){ setTimeout(() => gameOver('rescue'), 200); return; }
@@ -1559,8 +1559,8 @@ function endLevel(win, why){
     $('resLives').textContent = livesText();
     $('resMain').textContent = 'Étape suivante';
     $('resMain').onclick = () => startLevel(li + 1);
-    if (li === 4){
-      $('resTitle').textContent = 'Les 5 portes sont franchies !';
+    if (LEVELS[li + 1] && LEVELS[li + 1].rescue){
+      $('resTitle').textContent = `Les ${li + 1} portes sont franchies !`;
       $('resText').textContent = `${P.got} daruma sur ${G.total}. Mais… des ninjas ont enlevé Justine, la grande sœur de Camille !`;
       $('resMain').textContent = 'Délivrer Justine';
     }
@@ -1606,7 +1606,7 @@ function gameOver(win){
     $('overScore').innerHTML = `<b>${G.fed}</b> biche${G.fed > 1 ? 's' : ''} nourrie${G.fed > 1 ? 's' : ''}`;
     $('overSub').textContent = 'Depuis l\'accueil, la case « Nara » te ramène directement sur le chemin.';
   } else if (win === 'rescue'){
-    $('overBtn').textContent = 'En route pour Nara !'; $('overBtn').onclick = () => startLevel(6);
+    $('overBtn').textContent = 'En route pour Nara !'; $('overBtn').onclick = () => startLevel(LEVELS.findIndex(L => L.deerMode));
     $('imgOver2').src = SIS; $('overCap2').textContent = 'Camille et Justine';
     $('overKanji').textContent = '姉妹';
     $('overTitle').textContent = 'Bravo Camille !';
@@ -1887,7 +1887,7 @@ paintIcon($('hudDaruma')); document.querySelectorAll('.ic-daruma').forEach(paint
 paintMute(); renderGates(); resize();
 requestAnimationFrame(t => { lastT = t; frame(t); });
 // mode test : ?niveau=3 ouvre directement l'étape 3
-const qs = new URLSearchParams(location.search); if (qs.get('niveau')) newRun(clamp((+qs.get('niveau') || 1) - 1, 0, 6));
+const qs = new URLSearchParams(location.search); if (qs.get('niveau')) newRun(clamp((+qs.get('niveau') || 1) - 1, 0, LEVELS.length - 1));
 window.__G = () => ({ G, P, state, cam });
 </script>
 </body>
